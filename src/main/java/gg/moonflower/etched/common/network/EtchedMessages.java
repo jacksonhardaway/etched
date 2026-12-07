@@ -3,52 +3,70 @@ package gg.moonflower.etched.common.network;
 import gg.moonflower.etched.common.network.play.*;
 import gg.moonflower.etched.common.network.play.handler.EtchedClientPlayPacketHandler;
 import gg.moonflower.etched.common.network.play.handler.EtchedServerPlayPacketHandler;
-import gg.moonflower.etched.core.Etched;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadHandler;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import java.util.function.Supplier;
-
-@EventBusSubscriber(modid = Etched.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+/**
+ * Registers all Etched payloads.
+ *
+ * <p>Call {@link #init()} from the common mod initializer and {@link #registerClientReceivers()}
+ * from the client initializer.</p>
+ */
 public class EtchedMessages {
 
-    @SubscribeEvent
-    public static void init(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("4");
+    private static boolean initialized;
+
+    /**
+     * Registers payload types and server-side handlers. Must run during mod initialization.
+     */
+    public static void init() {
+        if (initialized) {
+            return;
+        }
+        initialized = true;
 
         // Client
-        registrar.playToClient(ClientboundInvalidEtchUrlPacket.TYPE, ClientboundInvalidEtchUrlPacket.CODEC, clientHandler(() -> EtchedClientPlayPacketHandler::handleSetInvalidEtch));
-        registrar.playToClient(ClientboundPlayBlockMusicPacket.TYPE, ClientboundPlayBlockMusicPacket.CODEC, clientHandler(() -> EtchedClientPlayPacketHandler::handlePlayBlockMusicPacket));
-        registrar.playToClient(ClientboundPlayEntityMusicPacket.TYPE, ClientboundPlayEntityMusicPacket.CODEC, clientHandler(() -> EtchedClientPlayPacketHandler::handlePlayEntityMusicPacket));
+        PayloadTypeRegistry.clientboundPlay().register(ClientboundInvalidEtchUrlPacket.TYPE, ClientboundInvalidEtchUrlPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ClientboundPlayBlockMusicPacket.TYPE, ClientboundPlayBlockMusicPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ClientboundPlayEntityMusicPacket.TYPE, ClientboundPlayEntityMusicPacket.CODEC);
 
         // Server
-        registrar.playToServer(ServerboundEditMusicLabelPacket.TYPE, ServerboundEditMusicLabelPacket.CODEC, EtchedServerPlayPacketHandler::handleEditMusicLabel);
+        PayloadTypeRegistry.serverboundPlay().register(ServerboundEditMusicLabelPacket.TYPE, ServerboundEditMusicLabelPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ServerboundEditMusicDiscPacket.TYPE, ServerboundEditMusicDiscPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ServerboundApplyDiscDyesPacket.TYPE, ServerboundApplyDiscDyesPacket.CODEC);
 
         // Bidirectional
-        registerBidirectional(registrar, SetAlbumJukeboxTrackPacket.TYPE, SetAlbumJukeboxTrackPacket.CODEC, clientHandler(() -> EtchedClientPlayPacketHandler::handleSetAlbumJukeboxTrack), EtchedServerPlayPacketHandler::handleSetAlbumJukeboxTrack);
-        registerBidirectional(registrar, SetUrlPacket.TYPE, SetUrlPacket.CODEC, clientHandler(() -> EtchedClientPlayPacketHandler::handleSetUrl), EtchedServerPlayPacketHandler::handleSetUrl);
+        PayloadTypeRegistry.clientboundPlay().register(SetAlbumJukeboxTrackPacket.TYPE, SetAlbumJukeboxTrackPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SetAlbumJukeboxTrackPacket.TYPE, SetAlbumJukeboxTrackPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SetUrlPacket.TYPE, SetUrlPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SetUrlPacket.TYPE, SetUrlPacket.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(ServerboundEditMusicLabelPacket.TYPE, (payload, context) ->
+                context.server().execute(() -> EtchedServerPlayPacketHandler.handleEditMusicLabel(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(ServerboundEditMusicDiscPacket.TYPE, (payload, context) ->
+                context.server().execute(() -> EtchedServerPlayPacketHandler.handleEditMusicDisc(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(ServerboundApplyDiscDyesPacket.TYPE, (payload, context) ->
+                context.server().execute(() -> EtchedServerPlayPacketHandler.handleApplyDiscDyes(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(SetAlbumJukeboxTrackPacket.TYPE, (payload, context) ->
+                context.server().execute(() -> EtchedServerPlayPacketHandler.handleSetAlbumJukeboxTrack(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(SetUrlPacket.TYPE, (payload, context) ->
+                context.server().execute(() -> EtchedServerPlayPacketHandler.handleSetUrl(payload, context.player())));
     }
 
-    private static <T extends CustomPacketPayload> IPayloadHandler<T> clientHandler(Supplier<IPayloadHandler<T>> handler) {
-        return FMLLoader.getDist() == Dist.CLIENT ? handler.get() : (payload, context) -> {
-        };
-    }
-
-    private static <T extends CustomPacketPayload> void registerBidirectional(PayloadRegistrar registrar, CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> reader, IPayloadHandler<T> clientHandler, IPayloadHandler<T> serverHandler) {
-        registrar.playBidirectional(type, reader, (pkt, ctx) -> {
-            if (ctx.flow().isClientbound()) {
-                clientHandler.handle(pkt, ctx);
-            } else {
-                serverHandler.handle(pkt, ctx);
-            }
-        });
+    /**
+     * Registers all client-side packet receivers. Must only be called from the client initializer.
+     */
+    public static void registerClientReceivers() {
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundInvalidEtchUrlPacket.TYPE, (payload, context) ->
+                context.client().execute(() -> EtchedClientPlayPacketHandler.handleSetInvalidEtch(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundPlayBlockMusicPacket.TYPE, (payload, context) ->
+                context.client().execute(() -> EtchedClientPlayPacketHandler.handlePlayBlockMusicPacket(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundPlayEntityMusicPacket.TYPE, (payload, context) ->
+                context.client().execute(() -> EtchedClientPlayPacketHandler.handlePlayEntityMusicPacket(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(SetAlbumJukeboxTrackPacket.TYPE, (payload, context) ->
+                context.client().execute(() -> EtchedClientPlayPacketHandler.handleSetAlbumJukeboxTrack(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(SetUrlPacket.TYPE, (payload, context) ->
+                context.client().execute(() -> EtchedClientPlayPacketHandler.handleSetUrl(payload)));
     }
 }

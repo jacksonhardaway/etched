@@ -1,10 +1,8 @@
 package gg.moonflower.etched.client.render.item;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.Util;
-import org.jetbrains.annotations.ApiStatus;
+import net.minecraft.util.Util;
 
-@ApiStatus.Internal
 public final class AlbumImageProcessor {
 
     private static final int COLOR_DIVISIONS = 16;
@@ -28,9 +26,9 @@ public final class AlbumImageProcessor {
                 int x2 = (int) (xFactor * (m * 2 + 1));
                 int y1 = (int) (yFactor * n * 2);
                 int y2 = (int) (yFactor * (n * 2 + 1));
-                int baseColor = alphaBlend(image.getPixelRGBA(x1, y1), image.getPixelRGBA(x2, y1), image.getPixelRGBA(x1, y2), image.getPixelRGBA(x2, y2));
-                int overlayColor = overlay.getPixelRGBA(m, n);
-                result.setPixelRGBA(m, n, (overlayColor & 0xFF000000) | multiply(baseColor, overlayColor, 16) | multiply(baseColor, overlayColor, 8) | multiply(baseColor, overlayColor, 0));
+                int baseColor = alphaBlend(image.getPixel(x1, y1), image.getPixel(x2, y1), image.getPixel(x1, y2), image.getPixel(x2, y2));
+                int overlayColor = overlay.getPixel(m, n);
+                result.setPixel(m, n, (overlayColor & 0xFF000000) | multiply(baseColor, overlayColor, 16) | multiply(baseColor, overlayColor, 8) | multiply(baseColor, overlayColor, 0));
             }
         }
 

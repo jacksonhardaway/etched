@@ -39,11 +39,11 @@ public class MinecartJukeboxItem extends Item {
             BlockPos blockpos = source.pos().relative(direction);
             BlockState blockstate = serverlevel.getBlockState(blockpos);
             RailShape railshape = blockstate.getBlock() instanceof BaseRailBlock railBlock
-                    ? railBlock.getRailDirection(blockstate, serverlevel, blockpos, null)
+                    ? blockstate.getValue(railBlock.getShapeProperty())
                     : RailShape.NORTH_SOUTH;
             double d3;
             if (blockstate.is(BlockTags.RAILS)) {
-                if (railshape.isAscending()) {
+                if (railshape.isSlope()) {
                     d3 = 0.6;
                 } else {
                     d3 = 0.1;
@@ -55,9 +55,9 @@ public class MinecartJukeboxItem extends Item {
 
                 BlockState blockstate1 = serverlevel.getBlockState(blockpos.below());
                 RailShape railshape1 = blockstate1.getBlock() instanceof BaseRailBlock railBlock
-                        ? railBlock.getRailDirection(blockstate1, serverlevel, blockpos.below(), null)
+                        ? blockstate1.getValue(railBlock.getShapeProperty())
                         : RailShape.NORTH_SOUTH;
-                if (direction != Direction.DOWN && railshape1.isAscending()) {
+                if (direction != Direction.DOWN && railshape1.isSlope()) {
                     d3 = -0.4;
                 } else {
                     d3 = -0.9;
@@ -93,10 +93,10 @@ public class MinecartJukeboxItem extends Item {
         ItemStack itemstack = context.getItemInHand();
         if (level instanceof ServerLevel serverlevel) {
             RailShape railshape = blockstate.getBlock() instanceof BaseRailBlock railBlock
-                    ? railBlock.getRailDirection(blockstate, level, pos, null)
+                    ? blockstate.getValue(railBlock.getShapeProperty())
                     : RailShape.NORTH_SOUTH;
             double d0 = 0.0;
-            if (railshape.isAscending()) {
+            if (railshape.isSlope()) {
                 d0 = 0.5;
             }
 
@@ -106,6 +106,6 @@ public class MinecartJukeboxItem extends Item {
         }
 
         itemstack.shrink(1);
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 }

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_authors}"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/mod/etched",
+    "sources": "https://github.com/MoonflowerTeam/etched",
+    "issues": "https://github.com/MoonflowerTeam/etched/issues"
+  },
+  "license": "${mod_license}",
+  "icon": "etched.icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "gg.moonflower.etched.core.Etched"
+    ],
+    "client": [
+      "gg.moonflower.etched.core.EtchedClient"
+    ]
+  },
+  "mixins": [
+    "etched.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

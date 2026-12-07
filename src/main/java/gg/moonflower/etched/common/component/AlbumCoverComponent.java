@@ -5,30 +5,29 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.core.registry.EtchedComponents;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.TooltipProvider;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Consumer;
 
 public class AlbumCoverComponent implements TooltipProvider {
 
     public static final Codec<AlbumCoverComponent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ExtraCodecs.optionalEmptyMap(ItemStack.SINGLE_ITEM_CODEC)
-                    .xmap(stack -> stack.orElse(ItemStack.EMPTY), stack -> stack.isEmpty() ? Optional.empty() : Optional.of(stack))
+            ItemStack.OPTIONAL_CODEC
                     .listOf(0, 9)
                     .fieldOf("items")
                     .forGetter(AlbumCoverComponent::getItems),
@@ -94,7 +93,7 @@ public class AlbumCoverComponent implements TooltipProvider {
 
     public static Builder builder(ItemStack stack) {
         AlbumCoverComponent.Builder builder;
-        AlbumCoverComponent component = stack.get(EtchedComponents.ALBUM_COVER);
+        AlbumCoverComponent component = stack.get(EtchedComponents.ALBUM_COVER.get());
         if (component != null) {
             builder = component.toBuilder();
         } else {
@@ -104,7 +103,7 @@ public class AlbumCoverComponent implements TooltipProvider {
     }
 
     public static boolean isValid(ItemStack stack) {
-        return PlayableRecord.isPlayableRecord(stack) && !stack.has(EtchedComponents.ALBUM_COVER);
+        return PlayableRecord.isPlayableRecord(stack) && !stack.has(EtchedComponents.ALBUM_COVER.get());
     }
 
     @Override
@@ -135,10 +134,11 @@ public class AlbumCoverComponent implements TooltipProvider {
     }
 
     @Override
-    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
+    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag, DataComponentGetter components) {
+        TooltipDisplay display = components.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
         for (ItemStack record : this.items) {
             if (!record.isEmpty()) {
-                record.addToTooltip(DataComponents.JUKEBOX_PLAYABLE, context, tooltipAdder, tooltipFlag);
+                record.addToTooltip(DataComponents.JUKEBOX_PLAYABLE, context, display, tooltipAdder, tooltipFlag);
                 PlayableRecord.addToTooltip(record, context, tooltipAdder);
             }
         }

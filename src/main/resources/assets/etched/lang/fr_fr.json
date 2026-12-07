@@ -26,5 +26,6 @@
   "sound_source.etched.sound_cloud": "Obtenue par SoundCloud",
   "sound_source.etched.bandcamp": "Obtenue par Bandcamp",
   "sound_source.etched.info": "%s - %s",
-  "subtitles.etched.ui.etching_table.take_result": "Table de Gravure utilisée"
+  "subtitles.etched.ui.etching_table.take_result": "Table de Gravure utilisée",
+  "itemGroup.etched.main": "Etched"
 }

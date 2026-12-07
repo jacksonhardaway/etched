@@ -1,8 +1,5 @@
 package gg.moonflower.etched.client;
 
-import org.jetbrains.annotations.ApiStatus;
-
-@ApiStatus.Internal
 public class GuiHook {
 
     private static boolean hidePlayingText = false;

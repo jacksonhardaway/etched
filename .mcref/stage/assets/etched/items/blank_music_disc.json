@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "etched:item/blank_music_disc",
+    "tints": [
+      {
+        "type": "etched:tint",
+        "kind": "blank_disc"
+      }
+    ]
+  }
+}

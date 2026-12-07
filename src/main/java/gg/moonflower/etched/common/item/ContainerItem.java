@@ -3,7 +3,7 @@ package gg.moonflower.etched.common.item;
 import net.minecraft.network.chat.Component;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -15,8 +15,8 @@ import net.minecraft.world.level.Level;
 public interface ContainerItem {
 
     static int findSlotMatchingItem(Inventory inventory, ItemStack stack) {
-        for (int i = 0; i < inventory.items.size(); ++i) {
-            ItemStack slotStack = inventory.items.get(i);
+        for (int i = 0; i < inventory.getContainerSize(); ++i) {
+            ItemStack slotStack = inventory.getItem(i);
             if (!slotStack.isEmpty() && ItemStack.isSameItemSameComponents(stack, slotStack)) {
                 return i;
             }
@@ -25,11 +25,11 @@ public interface ContainerItem {
         return -1;
     }
 
-    default InteractionResultHolder<ItemStack> use(Item item, Level level, Player player, InteractionHand hand) {
+    default InteractionResult use(Item item, Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         int index = findSlotMatchingItem(player.getInventory(), stack);
         if (index == -1) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
 
         if (!level.isClientSide()) {
@@ -46,7 +46,7 @@ public interface ContainerItem {
                 }
             });
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     AbstractContainerMenu constructMenu(int containerId, Inventory inventory, Player player, int index);

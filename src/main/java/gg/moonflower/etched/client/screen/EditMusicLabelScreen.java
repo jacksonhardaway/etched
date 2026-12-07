@@ -1,28 +1,28 @@
 package gg.moonflower.etched.client.screen;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.common.network.play.ServerboundEditMusicLabelPacket;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedComponents;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public class EditMusicLabelScreen extends Screen {
 
-    private static final ResourceLocation TEXTURE = Etched.etchedPath("textures/gui/edit_music_label.png");
-    private static final ResourceLocation LABEL = Etched.etchedPath("textures/gui/label.png");
+    private static final Identifier TEXTURE = Etched.etchedPath("textures/gui/edit_music_label.png");
+    private static final Identifier LABEL = Etched.etchedPath("textures/gui/label.png");
     private static final Component TITLE_COMPONENT = Component.translatable("screen.etched.edit_music_label.title");
     private static final Component AUTHOR_COMPONENT = Component.translatable("screen.etched.edit_music_label.author");
 
@@ -41,7 +41,7 @@ public class EditMusicLabelScreen extends Screen {
         this.player = player;
         this.hand = hand;
 
-        MusicLabelComponent musicLabel = stack.get(EtchedComponents.MUSIC_LABEL);
+        MusicLabelComponent musicLabel = stack.get(EtchedComponents.MUSIC_LABEL.get());
         if (musicLabel == null) {
             musicLabel = MusicLabelComponent.DEFAULT.withArtist(player.getDisplayName().getString());
         }
@@ -85,7 +85,7 @@ public class EditMusicLabelScreen extends Screen {
     }
 
     @Override
-    public void resize(Minecraft minecraft, int i, int j) {
+    public void resize(int width, int height) {
         String title = this.title.getValue();
         String author = this.author.getValue();
 
@@ -93,7 +93,7 @@ public class EditMusicLabelScreen extends Screen {
         boolean authorFocused = this.author.isFocused();
         GuiEventListener focused = this.getFocused();
 
-        this.init(minecraft, i, j);
+        this.init(width, height);
         this.title.setValue(title);
         this.title.setFocused(titleFocused);
         this.author.setValue(author);
@@ -102,24 +102,21 @@ public class EditMusicLabelScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(graphics);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        this.extractTransparentBackground(graphics);
 
         int leftPos = (this.width - this.imageWidth) / 2;
         int topPos = (this.height - this.imageHeight) / 2;
 
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, this.imageWidth, this.imageHeight);
-        graphics.drawString(this.font, TITLE_COMPONENT, leftPos + 7, topPos + 77, 4210752, false);
-        graphics.drawString(this.font, AUTHOR_COMPONENT, leftPos + 7, topPos + 77 + 30, 4210752, false);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+        graphics.text(this.font, TITLE_COMPONENT, leftPos + 7, topPos + 77, 0xFF404040, false);
+        graphics.text(this.font, AUTHOR_COMPONENT, leftPos + 7, topPos + 77 + 30, 0xFF404040, false);
 
         int primaryLabelColor = this.musicLabel.primaryColor();
         int secondaryLabelColor = this.musicLabel.secondaryColor();
 
-        RenderSystem.setShaderColor((float) (primaryLabelColor >> 16 & 255) / 255.0F, (float) (primaryLabelColor >> 8 & 255) / 255.0F, (float) (primaryLabelColor & 255) / 255.0F, 1.0F);
-        graphics.blit(LABEL, leftPos, topPos, 0, 0, this.imageWidth, 70);
-
-        RenderSystem.setShaderColor((float) (secondaryLabelColor >> 16 & 255) / 255.0F, (float) (secondaryLabelColor >> 8 & 255) / 255.0F, (float) (secondaryLabelColor & 255) / 255.0F, 1.0F);
-        graphics.blit(LABEL, leftPos, topPos, 0, 70, this.imageWidth, 70);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, LABEL, leftPos, topPos, 0, 0, this.imageWidth, 70, 256, 256, ARGB.color(255, primaryLabelColor >> 16 & 255, primaryLabelColor >> 8 & 255, primaryLabelColor & 255));
+        graphics.blit(RenderPipelines.GUI_TEXTURED, LABEL, leftPos, topPos, 0, 70, this.imageWidth, 70, 256, 256, ARGB.color(255, secondaryLabelColor >> 16 & 255, secondaryLabelColor >> 8 & 255, secondaryLabelColor & 255));
     }
 
     @Override
@@ -128,9 +125,9 @@ public class EditMusicLabelScreen extends Screen {
     }
 
     private void saveChanges() {
-        int slot = this.hand == InteractionHand.MAIN_HAND ? this.player.getInventory().selected : 40;
+        int slot = this.hand == InteractionHand.MAIN_HAND ? this.player.getInventory().getSelectedSlot() : 40;
         String author = this.author.getValue().trim();
         String title = this.title.getValue().trim();
-        PacketDistributor.sendToServer(new ServerboundEditMusicLabelPacket(slot, author, title));
+        ClientPlayNetworking.send(new ServerboundEditMusicLabelPacket(slot, author, title));
     }
 }

@@ -3,7 +3,6 @@ package gg.moonflower.etched.common.menu;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.ImmutableSet;
-import com.mojang.datafixers.util.Pair;
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.record.TrackData;
 import gg.moonflower.etched.api.sound.download.SoundDownloadSource;
@@ -11,14 +10,15 @@ import gg.moonflower.etched.api.sound.download.SoundSourceManager;
 import gg.moonflower.etched.common.component.DiscAppearanceComponent;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.common.component.MusicTrackComponent;
+import gg.moonflower.etched.common.component.OwnerComponent;
 import gg.moonflower.etched.common.item.MusicLabelItem;
 import gg.moonflower.etched.common.network.play.ClientboundInvalidEtchUrlPacket;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.*;
-import net.minecraft.ResourceLocationException;
-import net.minecraft.Util;
+import net.minecraft.IdentifierException;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -27,9 +27,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import java.io.IOException;
 import java.net.*;
@@ -38,14 +39,16 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+import java.util.List;
 
 /**
  * @author Ocelot, Jackson
  */
 public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
 
-    public static final ResourceLocation EMPTY_SLOT_MUSIC_DISC = Etched.etchedPath("item/empty_etching_table_slot_music_disc");
-    public static final ResourceLocation EMPTY_SLOT_MUSIC_LABEL = Etched.etchedPath("item/empty_etching_table_slot_music_label");
+    public static final Identifier EMPTY_SLOT_MUSIC_DISC = Etched.etchedPath("slot/empty_music_disc");
+    public static final Identifier EMPTY_SLOT_MUSIC_LABEL = Etched.etchedPath("slot/empty_music_label");
     private static final Pattern CONTENT_TYPE_PATTERN = Pattern.compile("\\s*;\\s*");
     private static final Cache<String, CompletableFuture<TrackData[]>> DATA_CACHE = CacheBuilder.newBuilder().expireAfterWrite(15, TimeUnit.MINUTES).build();
     private static final boolean IGNORE_CACHE = false;
@@ -102,8 +105,8 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
             }
 
             @Override
-            public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-                return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_SLOT_MUSIC_DISC);
+            public Identifier getNoItemIcon() {
+                return EMPTY_SLOT_MUSIC_DISC;
             }
         });
         this.labelSlot = this.addSlot(new Slot(this.input, 1, 62, 43) {
@@ -113,8 +116,8 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
             }
 
             @Override
-            public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-                return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_SLOT_MUSIC_LABEL);
+            public Identifier getNoItemIcon() {
+                return EMPTY_SLOT_MUSIC_LABEL;
             }
         });
 
@@ -131,7 +134,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                 if (!EtchingMenu.this.discSlot.hasItem() || !EtchingMenu.this.labelSlot.hasItem()) {
                     EtchingMenu.this.labelIndex.set(0);
                 }
-                stack.getItem().onCraftedBy(stack, player.level(), player);
+                stack.getItem().onCraftedBy(stack, player);
                 containerLevelAccess.execute((level, pos) -> {
                     long l = level.getGameTime();
                     if (EtchingMenu.this.lastSoundTime != l) {
@@ -157,25 +160,64 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
 
     private static void checkStatus(String url) throws IOException, URISyntaxException {
         URL uri = new URI(url).toURL();
-        HttpURLConnection httpURLConnection = (HttpURLConnection) uri.openConnection(Proxy.NO_PROXY);
-        if (!uri.getHost().equals("www.dropbox.com")) { // Hack for dropbox returning the wrong content type for head requests
-            httpURLConnection.setRequestMethod("HEAD");
-        }
-        httpURLConnection.setInstanceFollowRedirects(true);
-        Map<String, String> map = SoundDownloadSource.getDownloadHeaders();
 
-        for (Map.Entry<String, String> entry : map.entrySet()) {
-            httpURLConnection.setRequestProperty(entry.getKey(), entry.getValue());
+        // Some hosts (for example api.hexot.uk) do not implement HEAD and answer 404/405 for it, so a
+        // HEAD request is only a fast path: if it fails or reports a non-audio type, retry with a
+        // one-byte ranged GET, which every regular file host supports.
+        int code = -1;
+        String message = null;
+        String contentType = null;
+
+        if (!"www.dropbox.com".equals(uri.getHost())) { // Hack for dropbox returning the wrong content type for head requests
+            HttpURLConnection head = openConnection(uri, "HEAD", false);
+            try {
+                code = head.getResponseCode();
+                message = head.getResponseMessage();
+                contentType = head.getContentType();
+            } finally {
+                head.disconnect();
+            }
         }
 
-        if (httpURLConnection.getResponseCode() != HttpURLConnection.HTTP_OK) {
-            throw new IOException(httpURLConnection.getResponseCode() + " " + httpURLConnection.getResponseMessage());
+        if (code != HttpURLConnection.HTTP_OK || !isValidContentType(contentType)) {
+            HttpURLConnection get = openConnection(uri, "GET", true);
+            try {
+                code = get.getResponseCode();
+                message = get.getResponseMessage();
+                contentType = get.getContentType();
+            } finally {
+                get.disconnect();
+            }
         }
 
-        String contentType = httpURLConnection.getContentType();
-        if (!VALID_FORMATS.contains(CONTENT_TYPE_PATTERN.split(contentType.toLowerCase(Locale.ROOT))[0])) {
+        if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
+            throw new IOException(code + " " + message);
+        }
+        if (!isValidContentType(contentType)) {
             throw new IOException("Unsupported Content-Type: " + contentType);
         }
+    }
+
+    private static HttpURLConnection openConnection(URL url, String method, boolean ranged) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
+        connection.setRequestMethod(method);
+        connection.setInstanceFollowRedirects(true);
+        connection.setConnectTimeout(8000);
+        connection.setReadTimeout(8000);
+        for (Map.Entry<String, String> entry : SoundDownloadSource.getDownloadHeaders().entrySet()) {
+            connection.setRequestProperty(entry.getKey(), entry.getValue());
+        }
+        if (ranged) {
+            connection.setRequestProperty("Range", "bytes=0-0");
+        }
+        return connection;
+    }
+
+    private static boolean isValidContentType(@Nullable String contentType) {
+        if (contentType == null) {
+            return false;
+        }
+        return VALID_FORMATS.contains(CONTENT_TYPE_PATTERN.split(contentType.toLowerCase(Locale.ROOT))[0]);
     }
 
     @Override
@@ -238,7 +280,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
         ItemStack resultStack = this.resultSlot.getItem();
 
         if (resultStack.isEmpty() && labelStack.isEmpty()) {
-            DiscAppearanceComponent discAppearance = discStack.get(EtchedComponents.DISC_APPEARANCE);
+            DiscAppearanceComponent discAppearance = discStack.get(EtchedComponents.DISC_APPEARANCE.get());
             if (discAppearance != null) {
                 this.labelIndex.set(discAppearance.pattern().ordinal());
             } else {
@@ -259,7 +301,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
             return;
         }
 
-        PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(""));
+        ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(""));
         this.resultSlot.set(ItemStack.EMPTY);
         if (this.labelIndex.get() >= 0 && this.labelIndex.get() < DiscAppearanceComponent.LabelPattern.values().length) {
             ItemStack discStack = this.discSlot.getItem().copy();
@@ -278,7 +320,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                     return;
                 }
 
-                MusicLabelComponent label = labelStack.get(EtchedComponents.MUSIC_LABEL);
+                MusicLabelComponent label = labelStack.get(EtchedComponents.MUSIC_LABEL.get());
                 if (label != null) {
                     recordData = recordData.withArtist(label.artist()).withTitle(label.title());
                 }
@@ -289,7 +331,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                     ItemStack resultStack;
                     if (discStack.is(EtchedItems.ETCHED_MUSIC_DISC.get())) {
                         resultStack = discStack.copyWithCount(1);
-                        resultStack.remove(EtchedComponents.ALBUM);
+                        resultStack.remove(EtchedComponents.ALBUM.get());
                     } else {
                         resultStack = new ItemStack(EtchedItems.ETCHED_MUSIC_DISC.get());
                     }
@@ -298,7 +340,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                     int primaryLabelColor = 0xFFFFFF;
                     int secondaryLabelColor = 0xFFFFFF;
 
-                    DiscAppearanceComponent discAppearance = resultStack.get(EtchedComponents.DISC_APPEARANCE);
+                    DiscAppearanceComponent discAppearance = resultStack.get(EtchedComponents.DISC_APPEARANCE.get());
                     if (discAppearance != null) {
                         discColor = discAppearance.discColor();
                         primaryLabelColor = discAppearance.labelPrimaryColor();
@@ -321,11 +363,11 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                             if (tracks.length == 1) {
                                 data = tracks;
                             } else {
-                                resultStack.set(EtchedComponents.ALBUM, tracks[0]);
+                                resultStack.set(EtchedComponents.ALBUM.get(), tracks[0]);
                                 data = Arrays.copyOfRange(tracks, 1, tracks.length);
                             }
                         } catch (Exception e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e instanceof CompletionException ? e.getCause().getMessage() : e.getMessage()));
+                            ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e instanceof CompletionException ? e.getCause().getMessage() : e.getMessage()));
                             if (e instanceof CompletionException ex) {
                                 throw ex;
                             }
@@ -336,17 +378,17 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                             checkStatus(this.url);
                             data[0] = data[0].withUrl(this.url);
                         } catch (UnknownHostException e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket("Unknown host: " + this.url));
+                            ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket("Unknown host: " + this.url));
                             throw new CompletionException("Invalid URL", e);
                         } catch (Exception e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
+                            ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
                             throw new CompletionException("Invalid URL", e);
                         }
                     } else {
                         try {
-                            data[0] = data[0].withUrl(ResourceLocation.parse(this.url).toString());
-                        } catch (ResourceLocationException e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
+                            data[0] = data[0].withUrl(Identifier.parse(this.url).toString());
+                        } catch (IdentifierException e) {
+                            ServerPlayNetworking.send((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
                             throw new CompletionException("Invalid Location", e);
                         }
                     }
@@ -363,8 +405,13 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                         }
                     }
 
-                    resultStack.set(EtchedComponents.MUSIC, new MusicTrackComponent(Arrays.asList(data)));
-                    resultStack.set(EtchedComponents.DISC_APPEARANCE, new DiscAppearanceComponent(DiscAppearanceComponent.LabelPattern.values()[this.labelIndex.get()], discColor, primaryLabelColor, secondaryLabelColor));
+                    resultStack.set(EtchedComponents.MUSIC.get(), new MusicTrackComponent(Arrays.asList(data)));
+                    int patternIndex = this.labelIndex.get();
+                    resultStack.set(EtchedComponents.DISC_APPEARANCE.get(), new DiscAppearanceComponent(DiscAppearanceComponent.LabelPattern.values()[patternIndex], discColor, primaryLabelColor, secondaryLabelColor));
+                    // Drives the item model variant (flat/cross/eye/parallel/star/gold) in 26.1.
+                    resultStack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) patternIndex), List.of(), List.of(), List.of()));
+                    // Only the player who etched the disc may rename/recolour it later.
+                    resultStack.set(EtchedComponents.OWNER.get(), new OwnerComponent(this.player.getUUID()));
 
                     return resultStack;
                 }, Util.nonCriticalIoPool()).thenAcceptAsync(resultStack -> {

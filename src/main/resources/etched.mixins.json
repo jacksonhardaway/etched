@@ -4,26 +4,12 @@
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
   "client": [
-    "client.entity.ClientLivingEntityMixin",
-    "client.entity.ParrotMixin",
-    "client.gui.ForgeIngameGuiMixin",
-    "client.gui.GuiAccessor",
-    "client.gui.GuiMixin",
-    "client.render.HumanoidModelMixin",
-    "client.render.LevelRendererAccessor",
-    "client.render.LevelRendererMixin",
-    "client.render.ParrotModelMixin",
-    "client.sound.ChannelMixin",
-    "client.sound.SoundEngineMixin"
+    "client.ItemTintSourcesAccessor",
+    "client.SoundEngineAccessor",
+    "client.SoundManagerAccessor"
   ],
   "mixins": [
-    "NoteBlockMixin",
-    "StructureTemplatePoolAccessor",
-    "VillagerGoalPackagesMixin",
-    "component.JukeboxSongMixin",
-    "jukebox.JukeboxBlockEntityMixin",
-    "jukebox.JukeboxPlayableMixin",
-    "jukebox.JukeboxSongPlayerAccessor"
+    "StructureTemplatePoolAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

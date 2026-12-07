@@ -1,21 +1,26 @@
 package gg.moonflower.etched.common.recipe;
 
+import com.mojang.serialization.MapCodec;
 import gg.moonflower.etched.core.registry.EtchedItems;
 import gg.moonflower.etched.core.registry.EtchedRecipes;
-import net.minecraft.core.HolderLookup;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.Tags;
 
 public class MusicDiscCloningRecipe extends CustomRecipe {
 
-    public MusicDiscCloningRecipe(CraftingBookCategory category) {
-        super(category);
+    public static final MapCodec<MusicDiscCloningRecipe> MAP_CODEC = MapCodec.unit(MusicDiscCloningRecipe::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, MusicDiscCloningRecipe> STREAM_CODEC = StreamCodec.unit(new MusicDiscCloningRecipe());
+    public static final RecipeSerializer<MusicDiscCloningRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
+    public MusicDiscCloningRecipe() {
     }
 
     @Override
@@ -29,7 +34,7 @@ public class MusicDiscCloningRecipe extends CustomRecipe {
                 continue;
             }
 
-            if (stack.is(Tags.Items.MUSIC_DISCS)) {
+            if (stack.is(ConventionalItemTags.MUSIC_DISCS)) {
                 if (!base.isEmpty()) {
                     return false;
                 }
@@ -51,7 +56,7 @@ public class MusicDiscCloningRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput container, HolderLookup.Provider registryAccess) {
+    public ItemStack assemble(CraftingInput container) {
         ItemStack base = ItemStack.EMPTY;
         ItemStack copy = ItemStack.EMPTY;
 
@@ -61,7 +66,7 @@ public class MusicDiscCloningRecipe extends CustomRecipe {
                 continue;
             }
 
-            if (stack.is(Tags.Items.MUSIC_DISCS)) {
+            if (stack.is(ConventionalItemTags.MUSIC_DISCS)) {
                 if (!base.isEmpty()) {
                     return ItemStack.EMPTY;
                 }
@@ -92,8 +97,9 @@ public class MusicDiscCloningRecipe extends CustomRecipe {
 
         for (int i = 0; i < list.size(); ++i) {
             ItemStack stack = inv.getItem(i);
-            if (stack.hasCraftingRemainingItem()) {
-                list.set(i, stack.getCraftingRemainingItem());
+            ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
+            if (remainder != null) {
+                list.set(i, remainder.create());
             } else if (!stack.is(EtchedItems.BLANK_MUSIC_DISC.get())) {
                 list.set(i, stack.copyWithCount(1));
             }
@@ -103,12 +109,7 @@ public class MusicDiscCloningRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
-        return EtchedRecipes.CLONE_MUSIC_DISC.get();
+    public RecipeSerializer<? extends CustomRecipe> getSerializer() {
+        return SERIALIZER;
     }
 }

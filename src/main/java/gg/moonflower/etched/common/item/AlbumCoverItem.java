@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -31,7 +31,7 @@ public class AlbumCoverItem extends Item implements ContainerItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
         if (!Etched.SERVER_CONFIG.useAlbumCoverMenu.get()) {
@@ -39,14 +39,14 @@ public class AlbumCoverItem extends Item implements ContainerItem {
                 if (dropContents(stack, player)) {
                     this.playDropContentsSound(player);
                     player.awardStat(Stats.ITEM_USED.get(this));
-                    return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+                    return InteractionResult.SUCCESS;
                 }
-                return InteractionResultHolder.pass(stack);
+                return InteractionResult.PASS;
             }
 
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
-        return this.use(this, level, player, hand);
+        return ContainerItem.super.use(this, level, player, hand);
     }
 
     @Override
@@ -80,7 +80,7 @@ public class AlbumCoverItem extends Item implements ContainerItem {
             ItemStack remaining = albumCover.insert(slot.getItem());
             if (count != remaining.getCount()) {
                 this.playInsertSound(player);
-                stack.set(EtchedComponents.ALBUM_COVER, albumCover.build());
+                stack.set(EtchedComponents.ALBUM_COVER.get(), albumCover.build());
                 slot.safeTake(count, count - remaining.getCount(), player);
                 return true;
             }
@@ -114,7 +114,7 @@ public class AlbumCoverItem extends Item implements ContainerItem {
             if (clickItem.getCount() != remaining.getCount()) {
                 this.playInsertSound(player);
                 access.set(remaining);
-                stack.set(EtchedComponents.ALBUM_COVER, albumCover.build());
+                stack.set(EtchedComponents.ALBUM_COVER.get(), albumCover.build());
                 return true;
             }
         }
@@ -124,13 +124,13 @@ public class AlbumCoverItem extends Item implements ContainerItem {
 
     @Override
     public void onDestroyed(ItemEntity itemEntity) {
-        AlbumCoverComponent albumCover = itemEntity.getItem().get(EtchedComponents.ALBUM_COVER);
+        AlbumCoverComponent albumCover = itemEntity.getItem().get(EtchedComponents.ALBUM_COVER.get());
         if (albumCover != null) {
             List<ItemStack> items = albumCover.getItems();
             AlbumCoverComponent.Builder builder = albumCover.toBuilder();
             builder.clearContent();
-            itemEntity.getItem().set(EtchedComponents.ALBUM_COVER, builder.build());
-            ItemUtils.onContainerDestroyed(itemEntity, items);
+            itemEntity.getItem().set(EtchedComponents.ALBUM_COVER.get(), builder.build());
+            ItemUtils.onContainerDestroyed(itemEntity, items.stream());
         }
     }
 
@@ -147,12 +147,12 @@ public class AlbumCoverItem extends Item implements ContainerItem {
     }
 
     private static boolean dropContents(ItemStack stack, Player player) {
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
+        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER.get());
         if (albumCover != null && !albumCover.isEmpty()) {
             List<ItemStack> items = albumCover.getItems();
             AlbumCoverComponent.Builder builder = albumCover.toBuilder();
             builder.clearContent();
-            stack.set(EtchedComponents.ALBUM_COVER, builder.build());
+            stack.set(EtchedComponents.ALBUM_COVER.get(), builder.build());
             if (player instanceof ServerPlayer) {
                 items.forEach(item -> player.drop(item, true));
             }
@@ -161,11 +161,5 @@ public class AlbumCoverItem extends Item implements ContainerItem {
         }
 
         return false;
-    }
-
-    @Override
-    public boolean canGrindstoneRepair(ItemStack stack) {
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
-        return albumCover != null && albumCover.getCoverStack() != null;
     }
 }

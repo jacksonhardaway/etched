@@ -9,16 +9,14 @@ import gg.moonflower.etched.api.record.AlbumCover;
 import gg.moonflower.etched.client.render.item.AlbumCoverItemRenderer;
 import gg.moonflower.etched.client.render.item.AlbumImageProcessor;
 import gg.moonflower.etched.core.Etched;
-import net.minecraft.Util;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.util.Util;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
@@ -41,7 +39,6 @@ import static org.lwjgl.stb.STBImage.stbi_load_from_memory;
 /**
  * @author Ocelot
  */
-@ApiStatus.Internal
 public final class AlbumCoverCache {
 
     private static final Logger LOGGER = LogManager.getLogger();
@@ -64,13 +61,20 @@ public final class AlbumCoverCache {
                 LOGGER.error("Failed to load cache metadata", e);
             }
         }
-        NeoForge.EVENT_BUS.addListener(AlbumCoverCache::onClientTickPost);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> onClientTickPost());
     }
 
     private AlbumCoverCache() {
     }
 
-    private static void onClientTickPost(ClientTickEvent.Post event) {
+    /**
+     * Forces class initialization so the client tick listener used to flush cache metadata is registered
+     * as early as possible.
+     */
+    public static void init() {
+    }
+
+    private static void onClientTickPost() {
         if (nextWriteTime == Long.MAX_VALUE) {
             return;
         }

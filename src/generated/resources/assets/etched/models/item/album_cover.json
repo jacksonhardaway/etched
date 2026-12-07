@@ -1,4 +1,6 @@
 {
-  "parent": "minecraft:builtin/entity",
-  "gui_light": "front"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "etched:item/default_album_cover"
+  }
 }

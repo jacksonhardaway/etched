@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "etched:item/music_label",
+    "tints": [
+      {
+        "type": "etched:tint",
+        "kind": "music_label_primary"
+      },
+      {
+        "type": "etched:tint",
+        "kind": "music_label_secondary"
+      }
+    ]
+  }
+}

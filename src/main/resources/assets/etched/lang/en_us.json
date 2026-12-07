@@ -40,5 +40,17 @@
   "sound_source.etched.radio": "Radio Station",
   "sound_source.etched.requesting": "Requesting from %s...",
   "sound_source.etched.sound_cloud": "Provided by SoundCloud",
-  "subtitles.etched.ui.etching_table.take_result": "Etching Table used"
+  "subtitles.etched.ui.etching_table.take_result": "Etching Table used",
+  "itemGroup.etched.main": "Etched",
+  "screen.etched.edit_music_disc.title": "Edit Music Disc",
+  "screen.etched.edit_music_disc.name": "Track name",
+  "screen.etched.edit_music_disc.disc_color": "Disc color",
+  "screen.etched.edit_music_disc.label_color": "Label color",
+  "screen.etched.edit_music_disc.label_color_2": "Label color 2",
+  "item.etched.etched_music_disc.not_owner": "Only the disc's owner can edit it",
+  "screen.etched.edit_music_disc.hint": "colours are changed with dyes",
+  "screen.etched.edit_music_disc.part_disc": "Disc",
+  "screen.etched.edit_music_disc.part_label_1": "Label 1",
+  "screen.etched.edit_music_disc.part_label_2": "Label 2",
+  "screen.etched.edit_music_disc.preview": "Preview"
 }

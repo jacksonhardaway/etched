@@ -1,26 +1,3 @@
 {
-  "parent": "etched:item/boombox_in_hand",
-  "base": {
-    "parent": "etched:item/boombox_in_hand"
-  },
-  "loader": "neoforge:separate_transforms",
-  "overrides": [
-    {
-      "model": "etched:item/boombox_playing",
-      "predicate": {
-        "etched:playing": 1.0
-      }
-    }
-  ],
-  "perspectives": {
-    "fixed": {
-      "parent": "etched:item/boombox_gui"
-    },
-    "ground": {
-      "parent": "etched:item/boombox_gui"
-    },
-    "gui": {
-      "parent": "etched:item/boombox_gui"
-    }
-  }
+  "parent": "etched:item/boombox_in_hand"
 }

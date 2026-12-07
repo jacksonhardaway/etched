@@ -3,6 +3,7 @@ package gg.moonflower.etched.common.menu;
 import gg.moonflower.etched.common.component.AlbumCoverComponent;
 import gg.moonflower.etched.core.registry.EtchedComponents;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -70,7 +71,7 @@ public class AlbumCoverContainer implements Container {
     @Override
     public void setChanged() {
         this.builder.setChanged();
-        this.inventory.getItem(this.index).set(EtchedComponents.ALBUM_COVER, this.builder.build());
+        this.inventory.getItem(this.index).set(EtchedComponents.ALBUM_COVER.get(), this.builder.build());
     }
 
     @Override
@@ -79,12 +80,12 @@ public class AlbumCoverContainer implements Container {
     }
 
     @Override
-    public void startOpen(Player player) {
+    public void startOpen(ContainerUser player) {
         this.builder.startOpen(player);
     }
 
     @Override
-    public void stopOpen(Player player) {
+    public void stopOpen(ContainerUser player) {
         this.builder.stopOpen(player);
     }
 

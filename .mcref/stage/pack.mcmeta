@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Etched mod resources",
+    "pack_format": 84,
+    "supported_formats": [84, 101]
+  }
+}

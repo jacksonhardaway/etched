@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "etched",
+  "version": "5.1.0",
+  "name": "Etched",
+  "description": "A new form of entertainment.",
+  "authors": [
+    "Ocelot, Jackson, Farcr (Art), AstraZoey (Sound Design)"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/mod/etched",
+    "sources": "https://github.com/MoonflowerTeam/etched",
+    "issues": "https://github.com/MoonflowerTeam/etched/issues"
+  },
+  "license": "GPLv3",
+  "icon": "etched.icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "gg.moonflower.etched.core.Etched"
+    ],
+    "client": [
+      "gg.moonflower.etched.core.EtchedClient"
+    ]
+  },
+  "mixins": [
+    "etched.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/jlayer-1.0.3.jar"
+    }
+  ]
+}

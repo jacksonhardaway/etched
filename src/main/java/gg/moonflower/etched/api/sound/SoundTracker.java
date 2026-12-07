@@ -8,23 +8,21 @@ import gg.moonflower.etched.common.block.AlbumJukeboxBlock;
 import gg.moonflower.etched.common.block.RadioBlock;
 import gg.moonflower.etched.common.blockentity.AlbumJukeboxBlockEntity;
 import gg.moonflower.etched.core.Etched;
-import gg.moonflower.etched.core.mixin.client.gui.GuiAccessor;
-import gg.moonflower.etched.core.mixin.client.render.LevelRendererAccessor;
 import gg.moonflower.etched.core.registry.EtchedTags;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.ChannelAccess;
+import gg.moonflower.etched.core.mixin.client.SoundEngineAccessor;
+import gg.moonflower.etched.core.mixin.client.SoundManagerAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentContents;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -32,13 +30,17 @@ import net.minecraft.world.level.CommonLevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.p3pp3rf1y.sophisticatedcore.upgrades.jukebox.StorageSoundHandler;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.*;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -50,12 +52,16 @@ import java.util.function.DoubleSupplier;
 public class SoundTracker {
 
     private static final Int2ObjectArrayMap<SoundInstance> ENTITY_PLAYING_SOUNDS = new Int2ObjectArrayMap<>();
+    private static final Map<BlockPos, SoundInstance> PLAYING_BLOCK_SOUNDS = new HashMap<>();
+    private static final Int2ObjectArrayMap<AbstractOnlineSoundInstance> ENTITY_ONLINE_SOUNDS = new Int2ObjectArrayMap<>();
+    private static final java.util.Set<Integer> PAUSED_ENTITIES = new java.util.HashSet<>();
     private static final Set<String> FAILED_URLS = new HashSet<>();
     private static final Component RADIO = Component.translatable("sound_source." + Etched.MOD_ID + ".radio");
     private static final Logger log = LoggerFactory.getLogger(SoundTracker.class);
 
     static {
-        NeoForge.EVENT_BUS.<ClientPlayerNetworkEvent.LoggingOut>addListener(event -> FAILED_URLS.clear());
+        // TODO(fabric): was NeoForge's ClientPlayerNetworkEvent.LoggingOut
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FAILED_URLS.clear());
     }
 
     private static synchronized void setRecordPlayingNearby(CommonLevelAccessor level, BlockPos pos, boolean playing) {
@@ -97,6 +103,36 @@ public class SoundTracker {
             ENTITY_PLAYING_SOUNDS.put(entity, instance);
             soundManager.play(instance);
         }
+    }
+
+    /**
+     * Retrieves the sound currently playing at the specified position.
+     *
+     * <p>26.1.2 moved vanilla's jukebox song map to {@code LevelEventHandler} and made it private
+     * with no public accessor, so Etched keeps its own map of the sounds it started.</p>
+     *
+     * @param pos The position to get the sound for
+     * @return The sound playing at that position or <code>null</code> if nothing is playing
+     */
+    @Nullable
+    public static SoundInstance getBlockSound(BlockPos pos) {
+        return PLAYING_BLOCK_SOUNDS.get(pos);
+    }
+
+    /**
+     * Stops and forgets the sound playing at the specified position, if any.
+     *
+     * @param pos The position to stop the sound at
+     */
+    public static void stopBlockSound(BlockPos pos) {
+        SoundInstance sound = PLAYING_BLOCK_SOUNDS.remove(pos);
+        if (sound == null) {
+            return;
+        }
+        if (sound instanceof StopListeningSound) {
+            ((StopListeningSound) sound).stopListening();
+        }
+        Minecraft.getInstance().getSoundManager().stop(sound);
     }
 
     /**
@@ -176,8 +212,7 @@ public class SoundTracker {
                 new MusicDownloadListener(title, () -> pos.getX() + 0.5, () -> pos.getY() + 0.5, () -> pos.getZ() + 0.5) {
                     @Override
                     public void onSuccess() {
-                        Map<BlockPos, SoundInstance> playingRecords = ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getPlayingJukeboxSongs();
-                        if (!playingRecords.containsKey(pos)) {
+                        if (!PLAYING_BLOCK_SOUNDS.containsKey(pos)) {
                             this.clearComponent();
                         } else {
                             if (!hidden && PlayableRecord.canShowMessage(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)) {
@@ -210,10 +245,8 @@ public class SoundTracker {
     }
 
     private static void playRecord(BlockPos pos, SoundInstance sound) {
-        SoundManager soundManager = Minecraft.getInstance().getSoundManager();
-        Map<BlockPos, SoundInstance> playingRecords = ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getPlayingJukeboxSongs();
-        playingRecords.put(pos, sound);
-        soundManager.play(sound);
+        PLAYING_BLOCK_SOUNDS.put(pos, sound);
+        Minecraft.getInstance().getSoundManager().play(sound);
     }
 
     private static void playNextRecord(CommonLevelAccessor level, BlockPos pos) {
@@ -248,17 +281,14 @@ public class SoundTracker {
             return;
         }
 
-        StopListeningSound sound = StopListeningSound.create(getEtchedRecord(url, trackData.getDisplayName(), level, pos, AudioSource.AudioFileType.FILE), () -> Minecraft.getInstance().tell(() -> {
-            if (!((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getPlayingJukeboxSongs().containsKey(pos)) {
+        StopListeningSound sound = StopListeningSound.create(getEtchedRecord(url, trackData.getDisplayName(), level, pos, AudioSource.AudioFileType.FILE), () -> Minecraft.getInstance().execute(() -> {
+            if (!PLAYING_BLOCK_SOUNDS.containsKey(pos)) {
                 return;
             }
             playBlockRecord(pos, tracks, track + 1, storageId);
         }));
-        if (Etched.SOPHSTICATED_CORE_LOADED && storageId != null) {
-            StorageSoundHandler.playStorageSound(storageId, sound);
-        } else {
-            playRecord(pos, sound);
-        }
+        // TODO(fabric): Sophisticated Core storage sound support was NeoForge-only
+        playRecord(pos, sound);
     }
 
     /**
@@ -310,17 +340,61 @@ public class SoundTracker {
             Minecraft.getInstance().getSoundManager().stop(entitySound);
         }
 
-        entitySound = StopListeningSound.create(sound.get(), () -> Minecraft.getInstance().tell(() -> {
+        entitySound = StopListeningSound.create(sound.get(), () -> Minecraft.getInstance().execute(() -> {
             ENTITY_PLAYING_SOUNDS.remove(entityId);
             playEntityRecord(record, entityId, track + 1, attenuationDistance, loop, storageId);
         }));
 
-        if (Etched.SOPHSTICATED_CORE_LOADED && storageId != null) {
-            StorageSoundHandler.playStorageSound(storageId, entitySound);
-        } else {
-            ENTITY_PLAYING_SOUNDS.put(entityId, entitySound);
-            Minecraft.getInstance().getSoundManager().play(entitySound);
+        // TODO(fabric): Sophisticated Core storage sound support was NeoForge-only
+        ENTITY_PLAYING_SOUNDS.put(entityId, entitySound);
+        if (sound.get() instanceof AbstractOnlineSoundInstance online) {
+            ENTITY_ONLINE_SOUNDS.put(entityId, online);
+            if (PAUSED_ENTITIES.contains(entityId)) {
+                online.setPaused(true);
+            }
         }
+        Minecraft.getInstance().getSoundManager().play(entitySound);
+    }
+
+    /**
+     * Pauses or resumes the streaming sound of an entity. The channel is kept alive, so playback
+     * continues exactly where it was paused instead of restarting or seeking.
+     *
+     * @param entityId The entity whose sound to pause
+     * @param paused   Whether the sound should be paused
+     */
+    public static void setEntityPaused(int entityId, boolean paused) {
+        if (paused) {
+            PAUSED_ENTITIES.add(entityId);
+        } else {
+            PAUSED_ENTITIES.remove(entityId);
+        }
+
+        SoundInstance instance = ENTITY_PLAYING_SOUNDS.get(entityId);
+        if (instance != null) {
+            SoundEngine engine = ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).etched$getSoundEngine();
+            ChannelAccess.ChannelHandle handle = ((SoundEngineAccessor) engine).etched$getInstanceToChannel().get(instance);
+            if (handle != null) {
+                // Pausing the OpenAL source is instant and keeps the exact playback position.
+                handle.execute(channel -> {
+                    if (paused) {
+                        channel.pause();
+                    } else {
+                        channel.unpause();
+                    }
+                });
+                return;
+            }
+        }
+
+        AbstractOnlineSoundInstance sound = ENTITY_ONLINE_SOUNDS.get(entityId);
+        if (sound != null) {
+            sound.setPaused(paused);
+        }
+    }
+
+    public static boolean isEntityPaused(int entityId) {
+        return PAUSED_ENTITIES.contains(entityId);
     }
 
     public static void playEntityRecord(ItemStack record, int entityId, int track, boolean loop) {
@@ -349,16 +423,9 @@ public class SoundTracker {
      * @param pos   The position of the jukebox
      */
     public static void playRadio(@Nullable String url, BlockState state, CommonLevelAccessor level, BlockPos pos) {
-        SoundManager soundManager = Minecraft.getInstance().getSoundManager();
-        Map<BlockPos, SoundInstance> playingRecords = ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getPlayingJukeboxSongs();
-
-        SoundInstance soundInstance = playingRecords.get(pos);
+        SoundInstance soundInstance = PLAYING_BLOCK_SOUNDS.get(pos);
         if (soundInstance != null) {
-            if (soundInstance instanceof StopListeningSound) {
-                ((StopListeningSound) soundInstance).stopListening();
-            }
-            soundManager.stop(soundInstance);
-            playingRecords.remove(pos);
+            stopBlockSound(pos);
             setRecordPlayingNearby(level, pos, false);
         }
 
@@ -385,21 +452,14 @@ public class SoundTracker {
      * @param force   Whether to force the jukebox to play
      */
     public static void playAlbum(AlbumJukeboxBlockEntity jukebox, BlockState state, CommonLevelAccessor level, BlockPos pos, boolean force) {
-        SoundManager soundManager = Minecraft.getInstance().getSoundManager();
-        Map<BlockPos, SoundInstance> playingRecords = ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getPlayingJukeboxSongs();
-
         if (!state.hasProperty(AlbumJukeboxBlock.POWERED) || !state.getValue(AlbumJukeboxBlock.POWERED) && !force &&
                 !jukebox.recalculatePlayingIndex(false)) {// Something must already be playing since it would otherwise be -1 and a change would occur
             return;
         }
 
-        SoundInstance soundInstance = playingRecords.get(pos);
+        SoundInstance soundInstance = PLAYING_BLOCK_SOUNDS.get(pos);
         if (soundInstance != null) {
-            if (soundInstance instanceof StopListeningSound) {
-                ((StopListeningSound) soundInstance).stopListening();
-            }
-            soundManager.stop(soundInstance);
-            playingRecords.remove(pos);
+            stopBlockSound(pos);
             setRecordPlayingNearby(level, pos, false);
         }
 
@@ -416,79 +476,9 @@ public class SoundTracker {
         int track = jukebox.getTrack() < 0 || jukebox.getTrack() >= trackCount ? 0 : jukebox.getTrack();
 
         PlayableRecord.createBlockSound(disc, level, pos, track).ifPresent(sound -> {
-            playRecord(pos, StopListeningSound.create(sound, () -> Minecraft.getInstance().tell(() -> playNextRecord(level, pos))));
+            playRecord(pos, StopListeningSound.create(sound, () -> Minecraft.getInstance().execute(() -> playNextRecord(level, pos))));
             setRecordPlayingNearby(level, pos, true);
         });
-    }
-
-    private static class DownloadTextComponent implements Component {
-
-        private ComponentContents contents;
-        private FormattedCharSequence visualOrderText;
-        private Language decomposedWith;
-
-        public DownloadTextComponent() {
-            this.contents = PlainTextContents.EMPTY;
-            this.visualOrderText = FormattedCharSequence.EMPTY;
-            this.decomposedWith = null;
-        }
-
-        @Override
-        public ComponentContents getContents() {
-            return this.contents;
-        }
-
-        @Override
-        public List<Component> getSiblings() {
-            return Collections.emptyList();
-        }
-
-        @Override
-        public Style getStyle() {
-            return Style.EMPTY;
-        }
-
-        @Override
-        public FormattedCharSequence getVisualOrderText() {
-            Language language = Language.getInstance();
-            if (this.decomposedWith != language) {
-                this.visualOrderText = language.getVisualOrder(this);
-                this.decomposedWith = language;
-            }
-
-            return this.visualOrderText;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) {
-                return true;
-            }
-            if (o == null || this.getClass() != o.getClass()) {
-                return false;
-            }
-            if (!super.equals(o)) {
-                return false;
-            }
-
-            DownloadTextComponent that = (DownloadTextComponent) o;
-            return this.contents.equals(that.contents);
-        }
-
-        @Override
-        public int hashCode() {
-            return this.contents.hashCode();
-        }
-
-        @Override
-        public String toString() {
-            return this.contents.toString();
-        }
-
-        public void setText(String text) {
-            this.contents = new PlainTextContents.LiteralContents(text);
-            this.decomposedWith = null;
-        }
     }
 
     private static abstract class MusicDownloadListener implements DownloadProgressListener {
@@ -500,7 +490,6 @@ public class SoundTracker {
         private final BlockPos.MutableBlockPos pos;
         private float size;
         private Component requesting;
-        private DownloadTextComponent component;
 
         protected MusicDownloadListener(Component title, DoubleSupplier x, DoubleSupplier y, DoubleSupplier z) {
             this.title = title;
@@ -515,24 +504,17 @@ public class SoundTracker {
         }
 
         private void setComponent(Component text) {
-            if (this.component == null && (Minecraft.getInstance().level == null || !Minecraft.getInstance().level.getBlockState(this.getPos().move(Direction.UP)).isAir() ||
-                    !PlayableRecord.canShowMessage(this.x.getAsDouble(), this.y.getAsDouble(), this.z.getAsDouble()))) {
+            Minecraft client = Minecraft.getInstance();
+            if (client.level == null || !client.level.getBlockState(this.getPos().move(Direction.UP)).isAir() ||
+                    !PlayableRecord.canShowMessage(this.x.getAsDouble(), this.y.getAsDouble(), this.z.getAsDouble())) {
                 return;
             }
-
-            if (this.component == null) {
-                this.component = new DownloadTextComponent();
-                Minecraft.getInstance().gui.setOverlayMessage(this.component, true);
-                ((GuiAccessor) Minecraft.getInstance().gui).setOverlayMessageTime(Short.MAX_VALUE);
-            }
-            this.component.setText(text.getString());
+            client.gui.setOverlayMessage(text, true);
         }
 
         protected void clearComponent() {
-            if (((GuiAccessor) Minecraft.getInstance().gui).getOverlayMessageString() == this.component) {
-                ((GuiAccessor) Minecraft.getInstance().gui).setOverlayMessageTime(60);
-                this.component = null;
-            }
+            // TODO(fabric): 26.1.2 has no public API to read or shorten the overlay message timer.
+            // The download message simply expires on its own after its regular 60 tick lifetime.
         }
 
         @Override

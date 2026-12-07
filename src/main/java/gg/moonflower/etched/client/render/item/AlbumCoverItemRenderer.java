@@ -28,14 +28,17 @@ import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceMetadata;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.apache.commons.codec.digest.DigestUtils;
@@ -44,6 +47,7 @@ import org.lwjgl.system.NativeResource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -67,6 +71,7 @@ public class AlbumCoverItemRenderer extends BlockEntityWithoutLevelRenderer impl
     private static final BlockModel MODEL = BlockModel.fromString("{\"gui_light\":\"front\",\"textures\":{\"layer0\":\"texture\"},\"display\":{\"ground\":{\"rotation\":[0,0,0],\"translation\":[0,2,0],\"scale\":[0.5,0.5,0.5]},\"head\":{\"rotation\":[0,180,0],\"translation\":[0,13,7],\"scale\":[1,1,1]},\"thirdperson_righthand\":{\"rotation\":[0,0,0],\"translation\":[0,3,1],\"scale\":[0.55,0.55,0.55]},\"firstperson_righthand\":{\"rotation\":[0,-90,25],\"translation\":[1.13,3.2,1.13],\"scale\":[0.68,0.68,0.68]},\"fixed\":{\"rotation\":[0,180,0],\"scale\":[1,1,1]}}}");
 
     private final Map<Integer, CompletableFuture<EtchedModelData>> covers;
+    private final Map<BannerCacheKey, EtchedModelData> bannerCovers;
     private CoverData data;
 
     static {
@@ -76,6 +81,7 @@ public class AlbumCoverItemRenderer extends BlockEntityWithoutLevelRenderer impl
     private AlbumCoverItemRenderer() {
         super(null, null);
         this.covers = new Int2ObjectArrayMap<>();
+        this.bannerCovers = new HashMap<>();
         this.data = null;
     }
 
@@ -133,6 +139,23 @@ public class AlbumCoverItemRenderer extends BlockEntityWithoutLevelRenderer impl
             }
         }, task -> RenderSystem.recordRenderCall(task::run)));
         this.covers.clear();
+
+        if (!this.bannerCovers.isEmpty()) {
+            List<EtchedModelData> toClose = List.copyOf(this.bannerCovers.values());
+            this.bannerCovers.clear();
+            Runnable cleanup = () -> {
+                for (EtchedModelData modelData : toClose) {
+                    if (this.data == null || !this.data.is(modelData)) {
+                        modelData.close();
+                    }
+                }
+            };
+            if (RenderSystem.isOnRenderThread()) {
+                cleanup.run();
+            } else {
+                RenderSystem.recordRenderCall(cleanup::run);
+            }
+        }
     }
 
     @Override
@@ -150,24 +173,31 @@ public class AlbumCoverItemRenderer extends BlockEntityWithoutLevelRenderer impl
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        if (stack.isEmpty()) {
+        if (stack.isEmpty() || this.data == null) {
             return;
         }
 
         EtchedModelData model = this.data.defaultCover;
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
-        if (albumCover != null) {
-            ItemStack coverStack = albumCover.getCoverStack();
-            if (!coverStack.isEmpty()) {
-                model = this.covers.computeIfAbsent(ItemStack.hashItemAndComponents(coverStack), unused -> PlayableRecord.getAlbumCover(
-                                coverStack,
-                                Minecraft.getInstance().getProxy(),
-                                Minecraft.getInstance().getResourceManager())
-                        .exceptionally(t -> {
-                            Etched.LOGGER.error("Error retrieving album cover", t);
-                            return null;
-                        })
-                        .thenApply(cover -> EtchedModelData.of(cover).orElse(this.data.defaultCover))).getNow(this.data.defaultCover);
+        DyeColor baseColor = stack.get(DataComponents.BASE_COLOR);
+        BannerPatternLayers patterns = stack.get(DataComponents.BANNER_PATTERNS);
+        if (baseColor != null || (patterns != null && !patterns.layers().isEmpty())) {
+            BannerCacheKey key = new BannerCacheKey(baseColor, patterns != null ? patterns : BannerPatternLayers.EMPTY);
+            model = this.bannerCovers.computeIfAbsent(key, this::buildBannerCover);
+        } else {
+            AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
+            if (albumCover != null) {
+                ItemStack coverStack = albumCover.getCoverStack();
+                if (!coverStack.isEmpty()) {
+                    model = this.covers.computeIfAbsent(ItemStack.hashItemAndComponents(coverStack), unused -> PlayableRecord.getAlbumCover(
+                                    coverStack,
+                                    Minecraft.getInstance().getProxy(),
+                                    Minecraft.getInstance().getResourceManager())
+                            .exceptionally(t -> {
+                                Etched.LOGGER.error("Error retrieving album cover", t);
+                                return null;
+                            })
+                            .thenApply(cover -> EtchedModelData.of(cover).orElse(this.data.defaultCover))).getNow(this.data.defaultCover);
+                }
             }
         }
 
@@ -175,6 +205,18 @@ public class AlbumCoverItemRenderer extends BlockEntityWithoutLevelRenderer impl
         poseStack.translate(0.5D, 0.5D, 0.5D);
         model.render(stack, displayContext, poseStack, buffer, packedLight, packedOverlay);
         poseStack.popPose();
+    }
+
+    private EtchedModelData buildBannerCover(BannerCacheKey key) {
+        Optional<NativeImage> image = AlbumCoverBannerHelper.createBannerCoverImage(
+                Minecraft.getInstance().getResourceManager(),
+                key.baseColor(),
+                key.patterns()
+        );
+        return image.<EtchedModelData>map(DynamicModelData::new).orElse(this.data.defaultCover);
+    }
+
+    private record BannerCacheKey(DyeColor baseColor, BannerPatternLayers patterns) {
     }
 
     private static class CoverData {

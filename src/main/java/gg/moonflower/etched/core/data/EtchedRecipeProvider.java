@@ -1,5 +1,6 @@
 package gg.moonflower.etched.core.data;
 
+import gg.moonflower.etched.common.recipe.AlbumCoverBannerRecipe;
 import gg.moonflower.etched.common.recipe.MusicDiscCloningRecipe;
 import gg.moonflower.etched.common.recipe.MusicLabelDyeRecipe;
 import gg.moonflower.etched.common.recipe.MusicLabelMergeRecipe;
@@ -108,5 +109,6 @@ public class EtchedRecipeProvider extends RecipeProvider {
         SpecialRecipeBuilder.special(MusicLabelMergeRecipe::new).save(recipeOutput, Etched.etchedPath("merge_music_label"));
         SpecialRecipeBuilder.special(MusicDiscCloningRecipe::new).save(recipeOutput, Etched.etchedPath("music_disc_cloning"));
         SpecialRecipeBuilder.special(MusicLabelDyeRecipe::new).save(recipeOutput, Etched.etchedPath("dye_music_label"));
+        SpecialRecipeBuilder.special(AlbumCoverBannerRecipe::new).save(recipeOutput, Etched.etchedPath("album_cover_banner"));
     }
 }

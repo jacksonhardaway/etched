@@ -16,6 +16,7 @@ import gg.moonflower.etched.core.data.tags.EtchedPointOfInterestTagsProvider;
 import gg.moonflower.etched.core.registry.*;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
@@ -109,6 +110,22 @@ public class Etched {
                     newStack.set(EtchedComponents.MUSIC_LABEL, label.withColor(-1, -1));
                     player.setItemInHand(hand, newStack);
                     player.awardStat(Stats.CLEAN_ARMOR);
+                    LayeredCauldronBlock.lowerFillLevel(state, level, pos);
+                }
+
+                return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            });
+            map.put(EtchedItems.ALBUM_COVER.get(), (state, level, pos, player, hand, stack) -> {
+                if (!stack.has(DataComponents.BASE_COLOR) && !stack.has(DataComponents.BANNER_PATTERNS)) {
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                }
+
+                if (!level.isClientSide()) {
+                    ItemStack newStack = stack.copy();
+                    newStack.remove(DataComponents.BASE_COLOR);
+                    newStack.remove(DataComponents.BANNER_PATTERNS);
+                    player.setItemInHand(hand, newStack);
+                    player.awardStat(Stats.CLEAN_BANNER);
                     LayeredCauldronBlock.lowerFillLevel(state, level, pos);
                 }
 

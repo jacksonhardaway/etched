@@ -14,13 +14,13 @@
   },
   "license": "${mod_license}",
   "icon": "etched.icon.png",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
     "main": [
       "gg.moonflower.etched.core.Etched"
     ],
     "client": [
-      "gg.moonflower.etched.core.EtchedClient"
+      "gg.moonflower.etched.client.EtchedClient"
     ]
   },
   "mixins": [

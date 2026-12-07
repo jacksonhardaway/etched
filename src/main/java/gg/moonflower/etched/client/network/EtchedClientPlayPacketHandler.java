@@ -1,4 +1,4 @@
-package gg.moonflower.etched.common.network.play.handler;
+package gg.moonflower.etched.client.network;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.record.TrackData;

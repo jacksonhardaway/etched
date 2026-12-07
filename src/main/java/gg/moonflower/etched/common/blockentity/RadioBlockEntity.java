@@ -50,7 +50,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         this.url = input.getString("Url").orElse(null);
-        if (this.loaded) {
+        if (this.loaded && this.level != null && this.level.isClientSide()) {
             SoundTracker.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
         }
     }

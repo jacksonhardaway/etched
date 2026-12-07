@@ -28,8 +28,10 @@ C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\api\util\Str
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\api\util\WaveDataReader.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\AlbumCoverCache.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\BoomboxTracker.java
+C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\EtchedClient.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\GuiHook.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\color\EtchedItemTint.java
+C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\network\EtchedClientPlayPacketHandler.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\render\EtchedModelLayers.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\render\JukeboxMinecartRenderer.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\client\render\item\AlbumCoverItemRenderer.java
@@ -84,7 +86,6 @@ C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\netwo
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\network\play\ServerboundEditMusicLabelPacket.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\network\play\SetAlbumJukeboxTrackPacket.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\network\play\SetUrlPacket.java
-C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\network\play\handler\EtchedClientPlayPacketHandler.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\network\play\handler\EtchedServerPlayPacketHandler.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\recipe\MusicDiscCloningRecipe.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\recipe\MusicLabelDyeRecipe.java
@@ -94,7 +95,6 @@ C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\sound
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\sound\download\SoundCloudSource.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\common\sound\download\SourceRequest.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\core\Etched.java
-C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\core\EtchedClient.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\core\EtchedClientEvents.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\core\EtchedConfig.java
 C:\Users\Beeghley\Desktop\etched\src\main\java\gg\moonflower\etched\core\EtchedEvents.java

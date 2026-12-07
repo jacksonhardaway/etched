@@ -1,4 +1,4 @@
-package gg.moonflower.etched.core;
+package gg.moonflower.etched.client;
 
 import gg.moonflower.etched.client.AlbumCoverCache;
 import gg.moonflower.etched.client.BoomboxTracker;
@@ -17,6 +17,8 @@ import gg.moonflower.etched.common.network.EtchedMessages;
 import gg.moonflower.etched.core.mixin.client.ItemTintSourcesAccessor;
 import gg.moonflower.etched.core.registry.EtchedEntities;
 import gg.moonflower.etched.core.registry.EtchedMenus;
+import gg.moonflower.etched.core.Etched;
+import gg.moonflower.etched.core.EtchedClientEvents;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;

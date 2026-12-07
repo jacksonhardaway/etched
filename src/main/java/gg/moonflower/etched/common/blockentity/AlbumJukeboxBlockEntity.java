@@ -98,7 +98,7 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
         if (!this.tryLoadLootTable(input)) {
             ContainerHelper.loadAllItems(input, this.items);
         }
-        if (this.loaded) {
+        if (this.loaded && this.level != null && this.level.isClientSide()) {
             SoundTracker.playAlbum(this, this.getBlockState(), this.level, this.getBlockPos(), false);
         }
     }

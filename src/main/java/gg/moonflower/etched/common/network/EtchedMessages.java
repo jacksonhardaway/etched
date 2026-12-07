@@ -1,7 +1,7 @@
 package gg.moonflower.etched.common.network;
 
 import gg.moonflower.etched.common.network.play.*;
-import gg.moonflower.etched.common.network.play.handler.EtchedClientPlayPacketHandler;
+import gg.moonflower.etched.client.network.EtchedClientPlayPacketHandler;
 import gg.moonflower.etched.common.network.play.handler.EtchedServerPlayPacketHandler;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;

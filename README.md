@@ -1,4 +1,4 @@
-# Etched — Fabric 26.1.2
+# Etched
 
 **English** · [Русский](#russian)
 
@@ -8,142 +8,106 @@
 
 ## English
 
-A port of **Etched 5.1.0** by the [Moonflower Team](https://github.com/MoonflowerTeam/etched) from NeoForge 1.21.1 to **Fabric for Minecraft 26.1.2**.
+Etched lets you make your own music discs. Etch a track from a link onto a disc, pick a label, dye it
+any colour you like, name it — and then play it in the world on a boombox, an album jukebox, a radio or
+a jukebox minecart.
 
-Etched adds an etching table, boomboxes, album jukeboxes, radios and jukebox minecarts: record music onto discs from a URL (MP3 / WAV / OGG, SoundCloud, Bandcamp), dye labels and discs, rename tracks and play vinyl in the world.
+Works in single player, on LAN and on multiplayer servers (install it on both the client and the server).
 
 ### Requirements
 
-| Component | Version |
+| | |
 |---|---|
 | Minecraft | **26.1.2** |
-| Fabric Loader | **0.20.1+** |
-| Fabric API | **0.155.4+26.1.2** |
-| Java | **25** |
+| Fabric Loader | **0.20.1 or newer** |
+| Fabric API | **0.155.4+26.1.2 or newer** |
 
 ### Installation
 
-1. Install Fabric Loader 0.20.1 or newer for Minecraft 26.1.2.
-2. Put these files into your `mods/` folder:
-   - `fabric-api-0.155.4+26.1.2.jar` (or a compatible version);
-   - `etched-5.1.0.jar`.
-3. Launch the game.
+1. Install Fabric Loader for Minecraft 26.1.2.
+2. Put `Fabric API` and `Etched` into your `mods` folder.
+3. On a server, put the same two files into the server's `mods` folder.
 
-> The mod is declared **client-side** (`"environment": "client"`): single player and the integrated server work, while a dedicated server will refuse to load it. Dedicated server support is a separate task (see "Limitations").
+### Blocks and items
 
-### Building
-
-```bash
-./gradlew build
-```
-
-- The Gradle JVM must be **JDK 25** (Loom 1.19 requires JVM 25).
-- Output: `build/libs/etched-5.1.0.jar`.
-
-A prebuilt jar is already present in `build/libs`. It was produced from these same sources against Minecraft 26.1.2 and Fabric API 0.155.4+26.1.2 (`javac --release 25`) with the jlayer library shaded into the archive. The `build.gradle` is a standard Fabric Loom script intended for a regular machine (in a restricted environment Loom may fail while downloading/preparing Minecraft).
-
-### What the mod adds
-
-#### Blocks
-
-| Block | Purpose |
+| | |
 |---|---|
-| **Etching Table** | writes music from a URL onto a blank disc |
-| **Album Jukebox** | 9-slot record player, plays discs in order |
-| **Radio** | streaming playback of a URL with an in-game URL field |
-| **Portal Radio** | radio variant created when a regular radio enters the Nether |
+| **Etching Table** | writes a track from a link onto a blank disc |
+| **Album Jukebox** | plays up to 9 discs in a row |
+| **Radio** | plays a link on repeat, with a URL field |
+| **Portal Radio** | a radio that appears when a normal radio ends up in the Nether |
+| **Music Label** | the paper label of a disc: title, artist and colour |
+| **Blank Music Disc** | an empty disc ready for etching |
+| **Etched Music Disc** | a finished recording |
+| **Boombox** | a portable player that holds one disc |
+| **Album Cover** | cover art for a disc or album |
+| **Jukebox Minecart** | a record player on rails |
 
-#### Items
+Everything is also available in the **Etched** creative tab.
 
-| Item | Purpose |
-|---|---|
-| **Music Label** | stores artist/title and colour; dyed with dyes |
-| **Blank Music Disc** | craftable blank, dyed with dyes |
-| **Etched Music Disc** | a finished recording; right-click opens the editor |
-| **Boombox** | portable player that holds one disc |
-| **Album Cover** | cover art for a disc/album |
-| **Jukebox Minecart** | record player on rails |
+### Getting started
 
-#### Playback
-
-- Direct links to **MP3 / WAV / OGG**; the URL check tries HEAD first and falls back to a GET with `Range: 0-0` when the server rejects HEAD.
-- **SoundCloud** and **Bandcamp** tracks are resolved through their APIs.
-- Minecraft's own sounds (vanilla music discs) are streamed as well.
-- Boombox pause/resume works on the OpenAL channel: audio freezes and continues from the same sample, with no restart and no crackle.
-
-#### Screens
-
-- **Etching Table**: blank disc slot, label slot, URL field, label type selector (flat / cross / eye / parallel / star / gold) and a result slot.
-- **Disc editor** (right-click an etched disc): track name, three dye slots — "Disc", "Label 1", "Label 2" — a crafting-table style arrow and a preview slot (the preview cannot be taken). Dyes are consumed **only** when you press "Done"; otherwise they are returned to your inventory. Shift+left-click moves a dye into the first free slot.
-- **Album Jukebox**: 9 disc slots, track switching and a "now playing" line.
-- **Radio**: URL field and an apply button.
-
-#### Misc
-
-- A dedicated **Etched** creative tab with every item and block.
-- The **Bard** villager profession with a note-block workstation (trades are not populated yet, see limitations).
-- Disc ownership: only the player who crafted a disc can rename or recolour it.
-
-### Usage
-
-#### Etch a disc
-1. Craft an **Etching Table** and a **Music Label**.
-2. Put a blank disc and the label into the table.
-3. Enter a track URL and pick a label type.
+1. Craft an **Etching Table**, a **Music Label** and a **Blank Music Disc**.
+2. Put the blank disc and the label into the table.
+3. Paste a link to the track and choose a label style.
 4. Take the finished disc from the result slot.
 
-#### Recolour a disc
-1. Hold an etched disc and right-click.
-2. Put dyes into the "Disc", "Label 1" and "Label 2" slots (Shift+left-click works).
-3. Check the preview and press **"Done"** — only then are the dyes consumed.
+Then right-click a **Boombox** with the disc to play it, or drop discs into an **Album Jukebox** or a
+**Jukebox Minecart**.
 
-#### Boombox
-- Right-click the boombox with a disc to insert it.
-- **Shift + right-click** the boombox to pause/resume.
-- Right-click the boombox without a disc to open its menu (if `useBoomboxMenu` is enabled).
+### Music links
 
-### Configuration
+- Direct links to `.mp3`, `.wav` and `.ogg` files.
+- Track pages on **SoundCloud** and **Bandcamp**.
+- Vanilla Minecraft discs already work as records for the boombox, album jukebox and minecart.
 
-Files are read from (and created in) `config/`:
+Long links are fine; if a link cannot be used, the game tells you why.
 
-| File | Option | Default | Description |
+### Editing a disc
+
+Right-click an **etched disc** in your hand:
+
+- **Name** — rename the track.
+- **Disc / Label 1 / Label 2** — drop a dye into each slot to recolour the disc and both parts of its label.
+- **Preview** — the slot on the right shows exactly what the disc will look like.
+
+Dyes are only used up when you press **Done**. If you close the window instead, they stay in your
+inventory. Shift+left-click moves a dye into the first free slot.
+
+Only the player who made a disc can rename or recolour it.
+
+### Boombox controls
+
+| Action | Result |
+|---|---|
+| Right-click with a disc | insert the disc |
+| **Shift + right-click** | pause / resume |
+| Right-click without a disc | open the boombox menu (if enabled) |
+
+Pausing keeps the position: resuming continues the same track from the same place.
+
+### Options
+
+Both files are read from the `config` folder:
+
+| File | Option | Default | Effect |
 |---|---|---|---|
-| `etched-client.json` | `forceStereo` | `false` | always play stereo |
-| | `smoothParrotAnimation` | `true` | smooth parrot animation |
-| `etched-server.json` | `useBoomboxMenu` | `false` | use a menu instead of direct disc insertion |
+| `etched-client.json` | `forceStereo` | `false` | always play music in stereo |
+| | `smoothParrotAnimation` | `true` | smooth parrot dancing animation |
+| `etched-server.json` | `useBoomboxMenu` | `false` | open a menu instead of inserting a disc directly |
 | | `useAlbumCoverMenu` | `false` | enable the album cover menu |
 
-### Limitations of this port
+### Known limitations
 
-Details are in [PORTING.md](PORTING.md).
+- **Album covers** are shown as a flat picture, not as a rendered model.
+- **Bard villagers** exist, but they do not trade yet.
+- A **boombox dropped on the ground** does not play.
+- Disc and label colours come **only from dyes** — there is no colour picker in the window.
 
-- **Client-side mod**: shared classes still reference client-only types, so dedicated servers are not supported.
-- **Album cover** renders as a flat texture: `BlockEntityWithoutLevelRenderer` was removed in 26.1 and a `SpecialModelRenderer` is required.
-- **Bard trades** are not populated: 26.1 defines trades through datapacks (`trade_set`); the profession and POI already exist.
-- **Some mixins were not ported** (note blocks, particles, GUI hooks); ported ones are the village structure, item tint and sound channel accessors.
-- **Datagen** was removed; generated resources live in `src/generated/resources`.
-- **Sophisticated Core** compatibility is dropped (NeoForge-only API).
-- Disc and label colours come **only from dyes** (no colour pickers in the UI).
+### Credits
 
-### Project layout
-
-```
-src/main/java/gg/moonflower/etched/
-  api/        — public API: records, sound, sources, utilities
-  client/     — screens, renderers, caches, client sound
-  common/     — blocks, block entities, items, menus, networking, recipes, components
-  core/       — initializers, registries, config, mixins
-src/main/resources/      — fabric.mod.json, mixins, assets and data
-src/generated/resources/ — generated recipes, models, tags, loot
-```
-
-### License and credits
-
-- License: **GPLv3** (same as the original mod).
-- Original mod: **Moonflower Team** — Ocelot, Jackson, Farcr (art), AstraZoey (sound design).
-- Links: [Modrinth](https://modrinth.com/mod/etched), [GitHub](https://github.com/MoonflowerTeam/etched).
-
-This repository is an unofficial Fabric 26.1.2 port; please do not report port-specific bugs to the original authors without checking the NeoForge version first.
+Original mod by **Moonflower Team** — Ocelot, Jackson, Farcr (art), AstraZoey (sound design).
+Licensed under **GPLv3**. Links: [Modrinth](https://modrinth.com/mod/etched) · [GitHub](https://github.com/MoonflowerTeam/etched).
 
 ---
 
@@ -151,139 +115,104 @@ This repository is an unofficial Fabric 26.1.2 port; please do not report port-s
 
 ## Русский
 
-Порт мода **Etched 5.1.0** ([Moonflower Team](https://github.com/MoonflowerTeam/etched)) с NeoForge 1.21.1 на **Fabric для Minecraft 26.1.2**.
+Etched позволяет делать собственные музыкальные пластинки. Запишите трек по ссылке на пластинку,
+выберите ярлык, покрасьте его в любой цвет, дайте треку название — и слушайте его в мире через
+бумбокс, альбом-джукбокс, радио или вагонетку-проигрыватель.
 
-Мод добавляет гравировальный стол, бумбоксы, альбом-джукбоксы, радио и вагонетки-проигрыватели: можно записывать музыку на пластинки по ссылке (MP3 / WAV / OGG, SoundCloud, Bandcamp), красить ярлыки и диски красителями, переименовывать треки и слушать «винил» в мире.
+Работает в одиночной игре, по локальной сети и на многопользовательских серверах (мод нужен и
+клиенту, и серверу).
 
 ### Требования
 
-| Компонент | Версия |
+| | |
 |---|---|
 | Minecraft | **26.1.2** |
-| Fabric Loader | **0.20.1+** |
-| Fabric API | **0.155.4+26.1.2** |
-| Java | **25** |
+| Fabric Loader | **0.20.1 или новее** |
+| Fabric API | **0.155.4+26.1.2 или новее** |
 
 ### Установка
 
-1. Установите Fabric Loader 0.20.1 или новее для Minecraft 26.1.2.
-2. Положите в папку `mods/`:
-   - `fabric-api-0.155.4+26.1.2.jar` (или совместимую версию);
-   - `etched-5.1.0.jar`.
-3. Запустите игру.
+1. Установите Fabric Loader для Minecraft 26.1.2.
+2. Положите `Fabric API` и `Etched` в папку `mods`.
+3. На сервере положите те же два файла в папку `mods` сервера.
 
-> Мод объявлен как **клиентский** (`"environment": "client"`): в одиночной игре и на встроенном сервере всё работает, а на выделенном сервере мод не загружается. Поддержка dedicated-серверов — отдельная задача (см. «Ограничения»).
+### Блоки и предметы
 
-### Сборка
-
-```bash
-./gradlew build
-```
-
-- Gradle JVM должен быть **JDK 25** (Loom 1.19 требует JVM 25).
-- Результат: `build/libs/etched-5.1.0.jar`.
-
-Готовый jar уже лежит в `build/libs`. Он собран из этих же исходников против Minecraft 26.1.2 и Fabric API 0.155.4+26.1.2 (`javac --release 25`), библиотека jlayer вшита в архив. Скрипт `build.gradle` — стандартный Fabric Loom; он предназначен для обычной машины (в ограниченной среде разработки подготовка Minecraft у Loom может падать).
-
-### Что добавлено в игру
-
-#### Блоки
-
-| Блок | Назначение |
+| | |
 |---|---|
-| **Гравировальный стол** (Etching Table) | запись музыки по ссылке на пустую пластинку |
-| **Альбом-джукбокс** (Album Jukebox) | проигрыватель на 9 пластинок, играет по порядку |
-| **Радио** (Radio) | потоковое воспроизведение ссылки, интерфейс для ввода URL |
-| **Портал-радио** (Portal Radio) | радио, которое появляется при попадании обычного радио в Нижний мир |
-
-#### Предметы
-
-| Предмет | Назначение |
-|---|---|
-| **Музыкальный ярлык** | хранит исполнителя/название и цвет; красится красителями |
-| **Пустая пластинка** | заготовка, красится красителями |
-| **Гравированная пластинка** | готовая запись; ПКМ открывает редактор |
-| **Бумбокс** | переносной проигрыватель, вставляется пластинка |
-| **Обложка альбома** | обложка для пластинки/альбома |
+| **Гравировальный стол** | записывает трек по ссылке на пустую пластинку |
+| **Альбом-джукбокс** | проигрывает до 9 пластинок подряд |
+| **Радио** | проигрывает ссылку по кругу, есть поле для URL |
+| **Портал-радио** | радио, которое появляется, если обычное радио попало в Нижний мир |
+| **Музыкальный ярлык** | бумажный ярлык пластинки: название, исполнитель, цвет |
+| **Пустая пластинка** | заготовка под гравировку |
+| **Гравированная пластинка** | готовая запись |
+| **Бумбокс** | переносной проигрыватель на одну пластинку |
+| **Обложка альбома** | обложка для пластинки или альбома |
 | **Вагонетка-джукбокс** | проигрыватель на рельсах |
 
-#### Воспроизведение
+Всё это также лежит во вкладке **Etched** в творческом режиме.
 
-- Прямые ссылки на **MP3 / WAV / OGG**; при проверке ссылки мод сначала пробует HEAD, а если сервер его не поддерживает — обычный GET с `Range: 0-0`.
-- **SoundCloud** и **Bandcamp** — разрешение треков через их API.
-- Локальные звуки Minecraft (ванильные пластинки) играются потоково.
-- Пауза и возобновление бумбокса работают через канал OpenAL: звук замирает и продолжается с того же места, без перезапуска и шума.
+### С чего начать
 
-#### Интерфейсы
-
-- **Гравировальный стол**: слот пустой пластинки, слот ярлыка, поле URL, выбор типа ярлыка (flat / cross / eye / parallel / star / gold), слот результата.
-- **Редактор пластинки** (ПКМ по гравированной пластинке): название трека, три слота под красители — «Диск», «Ярлык 1», «Ярлык 2», стрелка как на верстаке и слот предпросмотра (из него нельзя взять предмет). Красители расходуются **только** по кнопке «Готово», иначе возвращаются в инвентарь. Shift+ЛКМ переносит краситель в первый свободный слот.
-- **Альбом-джукбокс**: 9 слотов для пластинок, переключение треков, «сейчас играет».
-- **Радио**: поле URL и кнопка применения.
-
-#### Прочее
-
-- Отдельная вкладка **Etched** в творческом режиме (все предметы и блоки мода).
-- Профессия жителя **Бард** с рабочим местом — нотным блоком (торговля пока не заполнена, см. ограничения).
-- Владелец пластинки: переименовать и перекрасить предмет может только игрок, который его изготовил.
-
-### Как пользоваться
-
-#### Записать пластинку
-1. Скрафтите **гравировальный стол** и **музыкальный ярлык**.
-2. Положите в стол пустую пластинку и ярлык.
-3. Введите ссылку на трек и выберите тип ярлыка.
+1. Скрафтите **гравировальный стол**, **музыкальный ярлык** и **пустую пластинку**.
+2. Положите пластинку и ярлык в стол.
+3. Вставьте ссылку на трек и выберите вид ярлыка.
 4. Заберите готовую пластинку из слота результата.
 
-#### Перекрасить пластинку
-1. Возьмите гравированную пластинку в руку и нажмите ПКМ.
-2. Положите красители в слоты «Диск», «Ярлык 1», «Ярлык 2» (можно Shift+ЛКМ).
-3. Посмотрите на предпросмотр и нажмите **«Готово»** — только тогда красители будут израсходованы.
+Дальше нажмите ПКМ пластинкой по **бумбоксу**, чтобы включить музыку, или положите пластинки в
+**альбом-джукбокс** / **вагонетку-джукбокс**.
 
-#### Бумбокс
-- ПКМ пластинкой по бумбоксу — вставить запись.
-- **Shift + ПКМ** по бумбоксу — пауза/продолжить.
-- ПКМ по бумбоксу без пластинки — открыть меню (если включена опция `useBoomboxMenu`).
+### Ссылки на музыку
 
-### Конфигурация
+- Прямые ссылки на файлы `.mp3`, `.wav` и `.ogg`.
+- Страницы треков в **SoundCloud** и **Bandcamp**.
+- Обычные пластинки Minecraft тоже подходят для бумбокса, альбом-джукбокса и вагонетки.
 
-Файлы создаются/читаются в `config/`:
+Длинные ссылки подходят; если ссылку использовать нельзя, игра объяснит причину.
 
-| Файл | Параметр | По умолчанию | Описание |
+### Редактирование пластинки
+
+Нажмите ПКМ по **гравированной пластинке** в руке:
+
+- **Название** — переименовать трек.
+- **Диск / Ярлык 1 / Ярлык 2** — положите краситель в слот, чтобы перекрасить сам диск и обе части ярлыка.
+- **Предпросмотр** — слот справа показывает, как пластинка будет выглядеть.
+
+Красители расходуются только после нажатия **«Готово»**. Если просто закрыть окно, они останутся в
+инвентаре. Shift+ЛКМ переносит краситель в первый свободный слот.
+
+Переименовать и перекрасить пластинку может только тот, кто её сделал.
+
+### Управление бумбоксом
+
+| Действие | Результат |
+|---|---|
+| ПКМ с пластинкой | вставить пластинку |
+| **Shift + ПКМ** | пауза / продолжить |
+| ПКМ без пластинки | открыть меню бумбокса (если включено) |
+
+Пауза сохраняет место: при возобновлении трек играет с того же момента.
+
+### Настройки
+
+Оба файла лежат в папке `config`:
+
+| Файл | Параметр | По умолчанию | Что делает |
 |---|---|---|---|
-| `etched-client.json` | `forceStereo` | `false` | всегда играть стерео |
-| | `smoothParrotAnimation` | `true` | плавная анимация попугая |
-| `etched-server.json` | `useBoomboxMenu` | `false` | включать меню бумбокса вместо вставки пластинки |
-| | `useAlbumCoverMenu` | `false` | включать меню обложки альбома |
+| `etched-client.json` | `forceStereo` | `false` | всегда играть музыку в стерео |
+| | `smoothParrotAnimation` | `true` | плавная анимация танцующего попугая |
+| `etched-server.json` | `useBoomboxMenu` | `false` | открывать меню вместо прямой вставки пластинки |
+| | `useAlbumCoverMenu` | `false` | включить меню обложки альбома |
 
-### Ограничения текущего порта
+### Известные ограничения
 
-Подробности — в [PORTING.md](PORTING.md).
+- **Обложки альбомов** показываются плоской картинкой, а не объёмной моделью.
+- **Житель-бард** есть, но пока не торгует.
+- **Бумбокс, лежащий на земле**, не играет.
+- Цвет пластинки и ярлыков задаётся **только красителями** — палитры в окне нет.
 
-- **Клиентский мод**: общие классы ещё ссылаются на клиентские типы, поэтому dedicated-сервер не поддерживается.
-- **Обложка альбома** рисуется плоской текстурой: `BlockEntityWithoutLevelRenderer` в 26.1 удалён, нужен `SpecialModelRenderer`.
-- **Торговля барда** не заполнена: в 26.1 трейды задаются датапаком (`trade_set`), профессия и POI уже есть.
-- **Часть миксинов не портирована** (нотные блоки, партиклы, GUI-хуки); портированы аксессоры структуры деревень, тинтов предметов и звуковых каналов.
-- **Датаген** убран; готовые ресурсы лежат в `src/generated/resources`.
-- **Sophisticated Core** не поддерживается (это API NeoForge).
-- Цвета пластинки и ярлыков задаются **только красителями** (никаких палитр в интерфейсе).
+### Благодарности
 
-### Структура проекта
-
-```
-src/main/java/gg/moonflower/etched/
-  api/        — публичное API: записи, звук, источники, утилиты
-  client/     — экраны, рендеры, кэши, звук (только клиент)
-  common/     — блоки, блок-энтити, предметы, меню, сеть, рецепты, компоненты
-  core/       — инициализаторы, реестры, конфиг, миксины
-src/main/resources/      — fabric.mod.json, миксины, ассеты и данные мода
-src/generated/resources/ — сгенерированные рецепты, модели, теги, лут
-```
-
-### Лицензия и благодарности
-
-- Лицензия: **GPLv3** (как у оригинального мода).
-- Оригинальный мод: **Moonflower Team** — Ocelot, Jackson, Farcr (арт), AstraZoey (звуковой дизайн).
-- Ссылки: [Modrinth](https://modrinth.com/mod/etched), [GitHub](https://github.com/MoonflowerTeam/etched).
-
-Этот репозиторий — неофициальный порт на Fabric 26.1.2; сообщения об ошибках порта не следует отправлять авторам оригинала без проверки на NeoForge-версии.
+Оригинальный мод — **Moonflower Team**: Ocelot, Jackson, Farcr (арт), AstraZoey (звуковой дизайн).
+Лицензия — **GPLv3**. Ссылки: [Modrinth](https://modrinth.com/mod/etched) · [GitHub](https://github.com/MoonflowerTeam/etched).

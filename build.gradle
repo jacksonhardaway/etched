@@ -33,6 +33,17 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "BlameJared"
+                url = "https://maven.blamejared.com/"
+            }
+        }
+        filter {
+            includeGroup "mezz.jei"
+        }
+    }
 }
 
 base {
@@ -127,10 +138,11 @@ configurations {
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
     implementation "maven.modrinth:sophisticated-core:1.21.1-${sophisticated_core_version}"
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"
 
     jarJar(implementation("com.github.umjammer:jlayer")) {
         version {
-            strictly '[1.0.0,)'
+            strictly '1.0.3'
         }
     }
     additionalRuntimeClasspath("com.github.umjammer:jlayer:1.0.3")

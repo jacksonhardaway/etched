@@ -4,6 +4,9 @@ import gg.moonflower.etched.common.component.AlbumCoverComponent;
 import gg.moonflower.etched.common.menu.AlbumCoverMenu;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedComponents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
@@ -17,9 +20,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.BannerItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -161,6 +167,15 @@ public class AlbumCoverItem extends Item implements ContainerItem {
         }
 
         return false;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        DyeColor baseColor = stack.get(DataComponents.BASE_COLOR);
+        if (baseColor != null) {
+            tooltipComponents.add(Component.translatable("color.minecraft." + baseColor.getName()).withStyle(ChatFormatting.GRAY));
+        }
+        BannerItem.appendHoverTextFromBannerBlockEntityTag(stack, tooltipComponents);
     }
 
     @Override

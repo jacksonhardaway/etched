@@ -5,7 +5,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * @param slot   The slot the music label is in
@@ -13,7 +12,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param title  The new title
  * @author Ocelot
  */
-@ApiStatus.Internal
 public record ServerboundEditMusicLabelPacket(int slot, String artist, String title) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ServerboundEditMusicLabelPacket> TYPE = new CustomPacketPayload.Type<>(Etched.etchedPath("edit_music_label"));

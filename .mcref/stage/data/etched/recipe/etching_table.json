@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": "#c:gems/diamond",
+    "I": "#c:ingots/iron",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    " DI",
+    "PPP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "etched:etching_table"
+  }
+}

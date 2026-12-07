@@ -1,14 +1,16 @@
 package gg.moonflower.etched.common.recipe;
 
+import com.mojang.serialization.MapCodec;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.core.registry.EtchedComponents;
 import gg.moonflower.etched.core.registry.EtchedRecipes;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.util.FastColor;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ARGB;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -19,8 +21,11 @@ import java.util.List;
 
 public class MusicLabelDyeRecipe extends CustomRecipe {
 
-    public MusicLabelDyeRecipe(CraftingBookCategory category) {
-        super(category);
+    public static final MapCodec<MusicLabelDyeRecipe> MAP_CODEC = MapCodec.unit(MusicLabelDyeRecipe::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, MusicLabelDyeRecipe> STREAM_CODEC = StreamCodec.unit(new MusicLabelDyeRecipe());
+    public static final RecipeSerializer<MusicLabelDyeRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
+    public MusicLabelDyeRecipe() {
     }
 
     @Override
@@ -31,7 +36,7 @@ public class MusicLabelDyeRecipe extends CustomRecipe {
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
             if (!stack.isEmpty()) {
-                MusicLabelComponent musicLabel = stack.get(EtchedComponents.MUSIC_LABEL);
+                MusicLabelComponent musicLabel = stack.get(EtchedComponents.MUSIC_LABEL.get());
                 if (musicLabel != null) {
                     if (!label.isEmpty()) {
                         return false;
@@ -42,7 +47,7 @@ public class MusicLabelDyeRecipe extends CustomRecipe {
 
                     label = stack;
                 } else {
-                    if (!(stack.getItem() instanceof DyeItem)) {
+                    if (!stack.has(DataComponents.DYE)) {
                         return false;
                     }
 
@@ -55,14 +60,14 @@ public class MusicLabelDyeRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingInput input) {
         ItemStack label = ItemStack.EMPTY;
         List<DyeColor> dyes = new ArrayList<>();
 
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
             if (!stack.isEmpty()) {
-                MusicLabelComponent musicLabel = stack.get(EtchedComponents.MUSIC_LABEL);
+                MusicLabelComponent musicLabel = stack.get(EtchedComponents.MUSIC_LABEL.get());
                 if (musicLabel != null) {
                     if (!label.isEmpty()) {
                         return ItemStack.EMPTY;
@@ -73,11 +78,11 @@ public class MusicLabelDyeRecipe extends CustomRecipe {
 
                     label = stack.copyWithCount(1);
                 } else {
-                    if (!(stack.getItem() instanceof DyeItem dyeitem)) {
+                    if (!stack.has(DataComponents.DYE)) {
                         return ItemStack.EMPTY;
                     }
 
-                    dyes.add(dyeitem.getDyeColor());
+                    dyes.add(stack.getOrDefault(DataComponents.DYE, DyeColor.WHITE));
                 }
             }
         }
@@ -96,13 +101,13 @@ public class MusicLabelDyeRecipe extends CustomRecipe {
         int luminocity = 0;
         int sum = 0;
 
-        MusicLabelComponent label = stack.get(EtchedComponents.MUSIC_LABEL);
+        MusicLabelComponent label = stack.get(EtchedComponents.MUSIC_LABEL.get());
         if (label != null) {
             if (label.primaryColor() != -1) {
                 int color = label.primaryColor();
-                int r = FastColor.ARGB32.red(color);
-                int g = FastColor.ARGB32.green(color);
-                int b = FastColor.ARGB32.blue(color);
+                int r = ARGB.red(color);
+                int g = ARGB.green(color);
+                int b = ARGB.blue(color);
                 luminocity += Math.max(r, Math.max(g, b));
                 red += r;
                 green += g;
@@ -130,17 +135,12 @@ public class MusicLabelDyeRecipe extends CustomRecipe {
         int avgBlue = blue / sum;
         float avgLuminosity = (float) luminocity / (float) sum;
         float brightness = (float) Math.max(avgRed, Math.max(avgGreen, avgBlue));
-        stack.set(EtchedComponents.MUSIC_LABEL, label.withColor(FastColor.ARGB32.color(0, (int) (avgRed * avgLuminosity / brightness), (int) (avgGreen * avgLuminosity / brightness), (int) (avgBlue * avgLuminosity / brightness))));
+        stack.set(EtchedComponents.MUSIC_LABEL.get(), label.withColor(ARGB.color(0, (int) (avgRed * avgLuminosity / brightness), (int) (avgGreen * avgLuminosity / brightness), (int) (avgBlue * avgLuminosity / brightness))));
         return stack;
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
-        return EtchedRecipes.DYE_MUSIC_LABEL.get();
+    public RecipeSerializer<? extends CustomRecipe> getSerializer() {
+        return SERIALIZER;
     }
 }

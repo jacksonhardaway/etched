@@ -6,7 +6,6 @@ import gg.moonflower.etched.core.registry.EtchedBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.Clearable;
@@ -14,8 +13,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
@@ -46,19 +47,19 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.url = tag.contains("Url", Tag.TAG_STRING) ? tag.getString("Url") : null;
-        if (this.loaded) {
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.url = input.getString("Url").orElse(null);
+        if (this.loaded && this.level != null && this.level.isClientSide()) {
             SoundTracker.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (this.url != null) {
-            tag.putString("Url", this.url);
+            output.putString("Url", this.url);
         }
     }
 
@@ -98,5 +99,14 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     public boolean isPlaying() {
         BlockState state = this.getBlockState();
         return (!state.hasProperty(RadioBlock.POWERED) || !state.getValue(RadioBlock.POWERED)) && !StringUtil.isNullOrEmpty(this.url);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        // Stop the client sound when the block is broken/replaced instead of letting it play on.
+        if (this.level != null && this.level.isClientSide()) {
+            SoundTracker.stopBlockSound(this.worldPosition);
+        }
     }
 }

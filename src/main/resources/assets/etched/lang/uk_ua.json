@@ -38,5 +38,6 @@
   "sound_source.etched.radio": "Радіостанція",
   "sound_source.etched.requesting": "Запит від %s...",
   "sound_source.etched.sound_cloud": "Надано SoundCloud",
-  "subtitles.etched.ui.etching_table.take_result": "Використання стола гравіювання"
+  "subtitles.etched.ui.etching_table.take_result": "Використання стола гравіювання",
+  "itemGroup.etched.main": "Etched"
 }

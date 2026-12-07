@@ -8,17 +8,15 @@ import gg.moonflower.etched.api.sound.download.SoundSourceManager;
 import gg.moonflower.etched.api.sound.source.AudioSource;
 import gg.moonflower.etched.api.util.DownloadProgressListener;
 import gg.moonflower.etched.core.Etched;
-import net.minecraft.Util;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.util.Util;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.io.*;
 import java.lang.reflect.Type;
@@ -38,7 +36,6 @@ import java.util.concurrent.locks.ReentrantLock;
  * @author Ocelot
  * @see AudioSource#downloadTo(URL, boolean, DownloadProgressListener, AudioSource.AudioFileType)
  */
-@ApiStatus.Internal
 public final class SoundCache {
 
     private static final Logger LOGGER = LogManager.getLogger();
@@ -90,11 +87,18 @@ public final class SoundCache {
                 LOGGER.error("Failed to load cache metadata", e);
             }
         }
-        NeoForge.EVENT_BUS.addListener(SoundCache::onClientDisconnect);
-        NeoForge.EVENT_BUS.addListener(SoundCache::onClientTickPost);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> onClientDisconnect());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> onClientTickPost());
     }
 
     private SoundCache() {
+    }
+
+    /**
+     * Forces class initialization so the client tick/disconnect listeners used to flush cache metadata are
+     * registered as early as possible.
+     */
+    public static void init() {
     }
 
     private static synchronized void writeMetadata() {
@@ -116,11 +120,11 @@ public final class SoundCache {
         }
     }
 
-    private static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+    private static void onClientDisconnect() {
         SOURCE_CACHE.invalidateAll();
     }
 
-    private static void onClientTickPost(ClientTickEvent.Post event) {
+    private static void onClientTickPost() {
         if (nextWriteTime == Long.MAX_VALUE) {
             return;
         }

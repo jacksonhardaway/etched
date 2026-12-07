@@ -1,7 +1,5 @@
 package gg.moonflower.etched.api.util;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayDeque;
@@ -65,7 +63,7 @@ public class StreamingInputStream extends InputStream {
     }
 
     @Override
-    public int read(byte @NotNull [] b, int off, int len) throws IOException {
+    public int read(byte[] b, int off, int len) throws IOException {
         if (this.queue.isEmpty() && (this.index == -1 || this.index >= this.source.size())) {
             return -1;
         }

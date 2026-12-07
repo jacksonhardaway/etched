@@ -6,14 +6,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.UUID;
 
 /**
  * @author Ocelot
  */
-@ApiStatus.Internal
 public record ClientboundPlayEntityMusicPacket(Action action, ItemStack record, int entityId, @Nullable UUID storageId) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ClientboundPlayEntityMusicPacket> TYPE = new CustomPacketPayload.Type<>(Etched.etchedPath("play_entity_music"));
@@ -23,7 +21,7 @@ public record ClientboundPlayEntityMusicPacket(Action action, ItemStack record, 
             ItemStack.STREAM_CODEC.encode(buf, packet.record);
         }
         buf.writeVarInt(packet.entityId);
-        if (packet.action != Action.STOP && Etched.SOPHSTICATED_CORE_LOADED) {
+        if (packet.action != Action.STOP && Etched.isSophisticatedCoreLoaded()) {
             buf.writeBoolean(packet.storageId != null);
             if (packet.storageId != null) {
                 buf.writeUUID(packet.storageId);
@@ -33,7 +31,7 @@ public record ClientboundPlayEntityMusicPacket(Action action, ItemStack record, 
         Action action = buf.readEnum(Action.class);
         ItemStack record = action == Action.STOP ? ItemStack.EMPTY : ItemStack.STREAM_CODEC.decode(buf);
         int entityId = buf.readVarInt();
-        UUID storageId = action != Action.STOP && buf.readBoolean() && Etched.SOPHSTICATED_CORE_LOADED ? buf.readUUID() : null;
+        UUID storageId = action != Action.STOP && Etched.isSophisticatedCoreLoaded() && buf.readBoolean() ? buf.readUUID() : null;
         return new ClientboundPlayEntityMusicPacket(action, record, entityId, storageId);
     });
 

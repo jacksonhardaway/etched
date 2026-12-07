@@ -5,14 +5,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * @param playingIndex The playing index to set the jukebox to
  * @param track        The track to set the jukebox to
  * @author Ocelot
  */
-@ApiStatus.Internal
 public record SetAlbumJukeboxTrackPacket(int playingIndex, int track) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<SetAlbumJukeboxTrackPacket> TYPE = new CustomPacketPayload.Type<>(Etched.etchedPath("set_album_jukebox_track"));

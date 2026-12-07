@@ -1,9 +1,9 @@
 package gg.moonflower.etched.common.sound.download;
 
 import gg.moonflower.etched.api.sound.download.SoundDownloadSource;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import org.apache.commons.io.IOUtils;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;

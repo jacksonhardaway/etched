@@ -13,11 +13,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SlotAccess;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -26,11 +25,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class BoomboxItem extends Item implements ContainerItem {
 
@@ -43,71 +43,82 @@ public class BoomboxItem extends Item implements ContainerItem {
 
     public static void onLivingEntityUpdateClient(LivingEntity entity) {
         ItemStack newPlayingRecord = ItemStack.EMPTY;
+        boolean paused = false;
 
-        if (entity instanceof Player player && Minecraft.getInstance().cameraEntity == entity) {
+        if (entity instanceof Player player && Minecraft.getInstance().getCameraEntity() == entity) {
             ItemStack carried = player.inventoryMenu.getCarried();
-            if (hasRecord(carried) && !carried.has(EtchedComponents.PAUSED)) {
+            if (hasRecord(carried)) {
                 newPlayingRecord = getRecord(carried);
+                paused = carried.has(EtchedComponents.PAUSED.get());
             }
         }
 
         if (newPlayingRecord.isEmpty()) {
             for (InteractionHand hand : InteractionHand.values()) {
                 ItemStack stack = entity.getItemInHand(hand);
-                if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED)) {
+                if (hasRecord(stack)) {
                     newPlayingRecord = getRecord(stack);
+                    paused = stack.has(EtchedComponents.PAUSED.get());
                     break;
                 }
             }
         }
 
-        if (entity instanceof Player player && newPlayingRecord.isEmpty() && Minecraft.getInstance().cameraEntity == entity) {
-            for (ItemStack stack : player.getInventory().items) {
-                if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED)) {
+        if (entity instanceof Player player && newPlayingRecord.isEmpty() && Minecraft.getInstance().getCameraEntity() == entity) {
+            for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+                if (hasRecord(stack)) {
                     newPlayingRecord = getRecord(stack);
+                    paused = stack.has(EtchedComponents.PAUSED.get());
                     break;
                 }
             }
         }
 
-        updatePlaying(entity, newPlayingRecord);
+        updatePlaying(entity, newPlayingRecord, paused);
     }
 
-    private static void updatePlaying(Entity entity, ItemStack record) {
-        if (!ItemStack.matches(PLAYING_RECORDS.getOrDefault(entity.getId(), ItemStack.EMPTY), record)) {
-            SoundTracker.playBoombox(entity.getId(), record);
-            if (record.isEmpty()) {
-                PLAYING_RECORDS.remove(entity.getId());
-            } else {
-                PLAYING_RECORDS.put(entity.getId(), record);
+    private static void updatePlaying(Entity entity, ItemStack record, boolean paused) {
+        int entityId = entity.getId();
+        ItemStack current = PLAYING_RECORDS.getOrDefault(entityId, ItemStack.EMPTY);
+
+        if (record.isEmpty()) {
+            if (!current.isEmpty()) {
+                SoundTracker.setEntityPaused(entityId, false);
+                SoundTracker.playBoombox(entityId, ItemStack.EMPTY);
+                PLAYING_RECORDS.remove(entityId);
             }
+            return;
         }
+
+        if (ItemStack.matches(current, record)) {
+            // Same record: pausing/resuming only toggles the stream, the position is kept.
+            SoundTracker.setEntityPaused(entityId, paused);
+            return;
+        }
+
+        SoundTracker.playBoombox(entityId, record);
+        PLAYING_RECORDS.put(entityId, record);
+        SoundTracker.setEntityPaused(entityId, paused);
     }
 
-    @Override
-    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
-        if (!entity.level().isClientSide()) {
-            return false;
-        }
-        updatePlaying(entity, !stack.has(EtchedComponents.PAUSED) ? getRecord(stack) : ItemStack.EMPTY);
-        return false;
-    }
+    // TODO(fabric): NeoForge's Item#onEntityItemUpdate hook has no Fabric equivalent. Boomboxes dropped
+    // on the ground therefore do not start playing until they are picked up again.
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
-            if (stack.has(EtchedComponents.PAUSED)) {
-                stack.remove(EtchedComponents.PAUSED);
+            if (stack.has(EtchedComponents.PAUSED.get())) {
+                stack.remove(EtchedComponents.PAUSED.get());
             } else {
-                stack.set(EtchedComponents.PAUSED, PausedComponent.INSTANCE);
+                stack.set(EtchedComponents.PAUSED.get(), PausedComponent.INSTANCE);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         if (!Etched.SERVER_CONFIG.useBoomboxMenu.get()) {
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
-        return this.use(this, level, player, hand);
+        return ContainerItem.super.use(this, level, player, hand);
     }
 
     @Override
@@ -175,10 +186,10 @@ public class BoomboxItem extends Item implements ContainerItem {
         return false;
     }
 
-
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(PAUSE);
+    @Deprecated
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.accept(PAUSE);
     }
 
     /**
@@ -193,7 +204,7 @@ public class BoomboxItem extends Item implements ContainerItem {
         }
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = entity.getItemInHand(hand);
-            if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED)) {
+            if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED.get())) {
                 return hand;
             }
         }
@@ -201,19 +212,19 @@ public class BoomboxItem extends Item implements ContainerItem {
     }
 
     public static boolean hasRecord(ItemStack stack) {
-        return stack.has(EtchedComponents.PLAYING_RECORD);
+        return stack.has(EtchedComponents.PLAYING_RECORD.get());
     }
 
     public static ItemStack getRecord(ItemStack stack) {
-        PlayingRecordComponent record = stack.get(EtchedComponents.PLAYING_RECORD);
+        PlayingRecordComponent record = stack.get(EtchedComponents.PLAYING_RECORD.get());
         return record != null ? record.stack() : ItemStack.EMPTY;
     }
 
     public static void setRecord(ItemStack stack, ItemStack record) {
         if (record.isEmpty()) {
-            stack.remove(EtchedComponents.PLAYING_RECORD);
+            stack.remove(EtchedComponents.PLAYING_RECORD.get());
         } else {
-            stack.set(EtchedComponents.PLAYING_RECORD, new PlayingRecordComponent(record.copyWithCount(1)));
+            stack.set(EtchedComponents.PLAYING_RECORD.get(), new PlayingRecordComponent(record.copyWithCount(1)));
         }
     }
 }

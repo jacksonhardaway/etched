@@ -38,5 +38,6 @@
   "sound_source.etched.radio": "Estação de rádio",
   "sound_source.etched.requesting": "Requisitando de %s...",
   "sound_source.etched.sound_cloud": "Fornecido por SoundCloud",
-  "subtitles.etched.ui.etching_table.take_result": "Bancada de gravura utilizada"
+  "subtitles.etched.ui.etching_table.take_result": "Bancada de gravura utilizada",
+  "itemGroup.etched.main": "Etched"
 }

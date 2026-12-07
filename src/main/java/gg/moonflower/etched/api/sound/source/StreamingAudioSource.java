@@ -4,8 +4,8 @@ import gg.moonflower.etched.api.util.AccumulatingDownloadProgressListener;
 import gg.moonflower.etched.api.util.AsyncInputStream;
 import gg.moonflower.etched.api.util.DownloadProgressListener;
 import gg.moonflower.etched.api.util.StreamingInputStream;
-import net.minecraft.Util;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
 import java.io.InputStream;
 import java.net.URL;

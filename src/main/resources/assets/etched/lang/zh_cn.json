@@ -38,5 +38,6 @@
   "sound_source.etched.radio": "音乐电台",
   "sound_source.etched.requesting": "正在请求 %s……",
   "sound_source.etched.sound_cloud": "由SoundCloud提供",
-  "subtitles.etched.ui.etching_table.take_result": "使用了刻蚀台"
+  "subtitles.etched.ui.etching_table.take_result": "使用了刻蚀台",
+  "itemGroup.etched.main": "Etched"
 }

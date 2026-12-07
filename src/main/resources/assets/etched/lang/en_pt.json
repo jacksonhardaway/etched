@@ -18,5 +18,6 @@
   "screen.etched.etching_table.error.missing_label": "Ye need one shanty label t' make tunes",
   "sound_source.etched.requesting": "Requesting from %s...",
   "sound_source.etched.sound_cloud": "Cargo be from SoundCloud & Co.",
-  "subtitles.etched.ui.etching_table.take_result": "Composin' Desk be makin' tunes"
+  "subtitles.etched.ui.etching_table.take_result": "Composin' Desk be makin' tunes",
+  "itemGroup.etched.main": "Etched"
 }

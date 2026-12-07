@@ -40,5 +40,6 @@
   "sound_source.etched.radio": "ilo lili",
   "sound_source.etched.requesting": "mi alasa tan %s...",
   "sound_source.etched.sound_cloud": "tan kulupu SoundCloud",
-  "subtitles.etched.ui.etching_table.take_result": "ilo pali pi sike kalama li pali"
+  "subtitles.etched.ui.etching_table.take_result": "ilo pali pi sike kalama li pali",
+  "itemGroup.etched.main": "Etched"
 }

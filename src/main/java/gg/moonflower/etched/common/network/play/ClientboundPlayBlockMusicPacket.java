@@ -9,8 +9,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,14 +18,13 @@ import java.util.UUID;
  * @param pos    The position the music disk is playing at
  * @author Ocelot
  */
-@ApiStatus.Internal
 public record ClientboundPlayBlockMusicPacket(ItemStack record, BlockPos pos, @Nullable UUID storageId) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ClientboundPlayBlockMusicPacket> TYPE = new CustomPacketPayload.Type<>(Etched.etchedPath("play_block_music"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundPlayBlockMusicPacket> CODEC = StreamCodec.of((buf, packet) -> {
         ItemStack.STREAM_CODEC.encode(buf, packet.record);
         buf.writeBlockPos(packet.pos);
-        if (Etched.SOPHSTICATED_CORE_LOADED) {
+        if (Etched.isSophisticatedCoreLoaded()) {
             buf.writeBoolean(packet.storageId != null);
             if (packet.storageId != null) {
                 buf.writeUUID(packet.storageId);
@@ -35,7 +33,7 @@ public record ClientboundPlayBlockMusicPacket(ItemStack record, BlockPos pos, @N
     }, buf -> {
         ItemStack record = ItemStack.STREAM_CODEC.decode(buf);
         BlockPos pos = buf.readBlockPos();
-        UUID storageId = Etched.SOPHSTICATED_CORE_LOADED && buf.readBoolean() ? buf.readUUID() : null;
+        UUID storageId = Etched.isSophisticatedCoreLoaded() && buf.readBoolean() ? buf.readUUID() : null;
         return new ClientboundPlayBlockMusicPacket(record, pos, storageId);
     });
 

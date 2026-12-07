@@ -1,0 +1,134 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "entries": [
+      {
+        "threshold": 0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/flat",
+          "tints": [
+            {
+              "type": "etched:tint",
+              "kind": "disc_color"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_primary"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/cross",
+          "tints": [
+            {
+              "type": "etched:tint",
+              "kind": "disc_color"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_primary"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 2,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/eye",
+          "tints": [
+            {
+              "type": "etched:tint",
+              "kind": "disc_color"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_primary"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 3,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/parallel",
+          "tints": [
+            {
+              "type": "etched:tint",
+              "kind": "disc_color"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_primary"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 4,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/star",
+          "tints": [
+            {
+              "type": "etched:tint",
+              "kind": "disc_color"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_primary"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 5,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/gold",
+          "tints": [
+            {
+              "type": "etched:tint",
+              "kind": "disc_color"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_primary"
+            },
+            {
+              "type": "etched:tint",
+              "kind": "label_secondary"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

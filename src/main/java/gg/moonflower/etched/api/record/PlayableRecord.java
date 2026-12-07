@@ -4,40 +4,41 @@ import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.api.sound.download.SoundSourceManager;
 import gg.moonflower.etched.api.sound.source.AudioSource;
 import gg.moonflower.etched.client.render.item.AlbumCoverItemRenderer;
-import gg.moonflower.etched.client.sound.EntityRecordSoundInstance;
 import gg.moonflower.etched.common.component.AlbumCoverComponent;
 import gg.moonflower.etched.common.component.MusicTrackComponent;
 import gg.moonflower.etched.common.network.play.ClientboundPlayEntityMusicPacket;
 import gg.moonflower.etched.core.Etched;
-import gg.moonflower.etched.core.extension.JukeboxSongExt;
 import gg.moonflower.etched.core.registry.EtchedComponents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.level.CommonLevelAccessor;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.net.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
@@ -61,7 +62,7 @@ public final class PlayableRecord {
      * @return Whether that stack can play
      */
     public static boolean isPlayableRecord(ItemStack stack) {
-        return stack.has(EtchedComponents.ALBUM_COVER) || stack.has(EtchedComponents.MUSIC) || stack.has(DataComponents.JUKEBOX_PLAYABLE);
+        return stack.has(EtchedComponents.ALBUM_COVER.get()) || stack.has(EtchedComponents.MUSIC.get()) || stack.has(DataComponents.JUKEBOX_PLAYABLE);
     }
 
     /**
@@ -72,7 +73,6 @@ public final class PlayableRecord {
      * @param z The z position of the entity
      * @return Whether the player is within distance
      */
-    @OnlyIn(Dist.CLIENT)
     public static boolean canShowMessage(double x, double y, double z) {
         LocalPlayer player = Minecraft.getInstance().player;
         return player == null || player.distanceToSqr(x, y, z) <= 4096.0;
@@ -86,7 +86,7 @@ public final class PlayableRecord {
      * @param restart Whether to restart the track from the beginning or start a new playback
      */
     public static void playEntityRecord(Entity entity, ItemStack record, boolean restart) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new ClientboundPlayEntityMusicPacket(record.copy(), entity, restart, null));
+        sendToPlayersTrackingEntityAndSelf(entity, new ClientboundPlayEntityMusicPacket(record.copy(), entity, restart, null));
     }
 
     /**
@@ -95,7 +95,41 @@ public final class PlayableRecord {
      * @param entity The entity to stop playing records
      */
     public static void stopEntityRecord(Entity entity) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new ClientboundPlayEntityMusicPacket(entity));
+        sendToPlayersTrackingEntityAndSelf(entity, new ClientboundPlayEntityMusicPacket(entity));
+    }
+
+    /**
+     * Fabric replacement for NeoForge's {@code PacketDistributor#sendToPlayersTrackingEntityAndSelf}.
+     */
+    private static void sendToPlayersTrackingEntityAndSelf(Entity entity, CustomPacketPayload payload) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        Set<ServerPlayer> players = new HashSet<>(PlayerLookup.tracking(entity));
+        if (entity instanceof ServerPlayer player) {
+            players.add(player);
+        }
+        for (ServerPlayer player : players) {
+            ServerPlayNetworking.send(player, payload);
+        }
+    }
+
+    /**
+     * Builds the track metadata for a vanilla jukebox song. Vanilla formats the description as
+     * "Artist - Title"; anything without a dash is attributed to Minecraft.
+     *
+     * <p>This replaces the old {@code JukeboxSongExt} mixin: 26.1 makes {@link JukeboxSong} a record
+     * with public {@code soundEvent()} / {@code description()} accessors, so no mixin is needed.</p>
+     */
+    public static List<TrackData> getVanillaTracks(JukeboxSong song) {
+        String id = song.soundEvent().value().location().toString();
+        Component description = song.description();
+        String[] parts = description.getString().split("-", 2);
+        if (parts.length < 2) {
+            return Collections.singletonList(new TrackData(id, "Minecraft", description));
+        }
+        return Collections.singletonList(new TrackData(id, parts[0].trim(), Component.literal(parts[1].trim()).withStyle(description.getStyle())));
     }
 
     /**
@@ -111,18 +145,17 @@ public final class PlayableRecord {
         }
 
         List<TrackData> tracks = new ArrayList<>();
-        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(registries, stack);
+        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(stack);
         if (optional.isPresent()) {
-            JukeboxSongExt song = (JukeboxSongExt) (Object) optional.get().value();
-            tracks.addAll(song.veil$tracks());
+            tracks.addAll(getVanillaTracks(optional.get().value()));
         }
 
-        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC);
+        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC.get());
         if (music != null) {
             tracks.addAll(music.tracks());
         }
 
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
+        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER.get());
         if (albumCover != null) {
             for (ItemStack record : albumCover.getItems()) {
                 tracks.addAll(getTracks(registries, record));
@@ -144,18 +177,17 @@ public final class PlayableRecord {
         }
 
         int tracks = 0;
-        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(registries, stack);
+        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(stack);
         if (optional.isPresent()) {
-            JukeboxSongExt song = (JukeboxSongExt) (Object) optional.get().value();
-            tracks += song.veil$tracks().size();
+            tracks += getVanillaTracks(optional.get().value()).size();
         }
 
-        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC);
+        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC.get());
         if (music != null) {
             tracks += music.tracks().size();
         }
 
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
+        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER.get());
         if (albumCover != null) {
             for (ItemStack record : albumCover.getItems()) {
                 tracks += getTrackCount(registries, record);
@@ -171,12 +203,12 @@ public final class PlayableRecord {
      * @return The album track on that record
      */
     public static Optional<TrackData> getAlbum(ItemStack stack) {
-        TrackData album = stack.get(EtchedComponents.ALBUM);
+        TrackData album = stack.get(EtchedComponents.ALBUM.get());
         if (album != null) {
             return Optional.of(album);
         }
 
-        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC);
+        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC.get());
         if (music != null && !music.tracks().isEmpty()) {
             return Optional.of(music.tracks().getFirst());
         }
@@ -192,7 +224,6 @@ public final class PlayableRecord {
      * @param track  The track to play on the disc
      * @return The sound to play or nothing to error
      */
-    @OnlyIn(Dist.CLIENT)
     public static Optional<SoundInstance> createEntitySound(ItemStack stack, Entity entity, int track) {
         return createEntitySound(stack, entity, track, 16);
     }
@@ -206,25 +237,25 @@ public final class PlayableRecord {
      * @param attenuationDistance The attenuation distance of the sound
      * @return The sound to play or nothing to error
      */
-    @OnlyIn(Dist.CLIENT)
     public static Optional<SoundInstance> createEntitySound(ItemStack stack, Entity entity, int track, int attenuationDistance) {
         if (track < 0) {
             return Optional.empty();
         }
 
-        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(entity.registryAccess(), stack);
+        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(stack);
         if (optional.isPresent()) {
             if (track == 0) {
                 JukeboxSong song = optional.get().value();
                 if (entity.level().getBlockState(entity.blockPosition().above()).isAir() && PlayableRecord.canShowMessage(entity.getX(), entity.getY(), entity.getZ())) {
                     Minecraft.getInstance().gui.setNowPlaying(song.description());
                 }
-                return Optional.of(new EntityRecordSoundInstance(song.soundEvent().value(), entity));
+                // Stream local sounds so pause/resume can seek by skipping decoded audio.
+                return Optional.ofNullable(SoundTracker.getEtchedRecord(song.soundEvent().value().location().toString(), song.description(), entity, attenuationDistance, false));
             }
             track--;
         }
 
-        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC);
+        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC.get());
         if (music != null) {
             List<TrackData> tracks = music.tracks();
             if (track < tracks.size()) {
@@ -234,7 +265,7 @@ public final class PlayableRecord {
             track -= tracks.size();
         }
 
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
+        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER.get());
         if (albumCover != null) {
             for (ItemStack record : albumCover.getItems()) {
                 Optional<SoundInstance> entitySound = createEntitySound(record, entity, track, attenuationDistance);
@@ -257,7 +288,6 @@ public final class PlayableRecord {
      * @param track The track to play on the disc
      * @return The sound to play or nothing to error
      */
-    @OnlyIn(Dist.CLIENT)
     public static Optional<SoundInstance> createBlockSound(ItemStack stack, CommonLevelAccessor level, BlockPos pos, int track) {
         return createBlockSound(stack, level, pos, track, 16);
     }
@@ -272,22 +302,21 @@ public final class PlayableRecord {
      * @param attenuationDistance The attenuation distance of the sound
      * @return The sound to play or nothing to error
      */
-    @OnlyIn(Dist.CLIENT)
     public static Optional<SoundInstance> createBlockSound(ItemStack stack, CommonLevelAccessor level, BlockPos pos, int track, int attenuationDistance) {
         if (track < 0) {
             return Optional.empty();
         }
 
-        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(level.registryAccess(), stack);
+        Optional<Holder<JukeboxSong>> optional = JukeboxSong.fromStack(stack);
         if (optional.isPresent()) {
             if (track == 0) {
                 JukeboxSong song = optional.get().value();
-                return Optional.ofNullable(SoundTracker.getEtchedRecord(song.soundEvent().value().getLocation().toString(), song.description(), level, pos, attenuationDistance, AudioSource.AudioFileType.FILE));
+                return Optional.ofNullable(SoundTracker.getEtchedRecord(song.soundEvent().value().location().toString(), song.description(), level, pos, attenuationDistance, AudioSource.AudioFileType.FILE));
             }
             track--;
         }
 
-        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC);
+        MusicTrackComponent music = stack.get(EtchedComponents.MUSIC.get());
         if (music != null) {
             List<TrackData> tracks = music.tracks();
             if (track < tracks.size()) {
@@ -298,7 +327,7 @@ public final class PlayableRecord {
             track -= tracks.size();
         }
 
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
+        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER.get());
         if (albumCover != null) {
             for (ItemStack record : albumCover.getItems()) {
                 Optional<SoundInstance> entitySound = createBlockSound(record, level, pos, track, attenuationDistance);
@@ -318,14 +347,13 @@ public final class PlayableRecord {
      * @param stack The stack to get art for
      * @return A future for a potential cover
      */
-    @OnlyIn(Dist.CLIENT)
     public static CompletableFuture<AlbumCover> getAlbumCover(ItemStack stack, Proxy proxy, ResourceManager resourceManager) {
         Optional<TrackData> album = getAlbum(stack);
         if (album.isPresent()) {
             return SoundSourceManager.resolveAlbumCover(album.get().url(), null, proxy, resourceManager);
         }
 
-        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (resourceManager.getResource(key.withPath("models/" + AlbumCoverItemRenderer.FOLDER_NAME + "/" + key.getPath() + ".json")).isPresent()) {
             return CompletableFuture.completedFuture(AlbumCover.of(key.withPath(AlbumCoverItemRenderer.FOLDER_NAME + "/" + key.getPath())));
         }
@@ -340,7 +368,6 @@ public final class PlayableRecord {
      * @param context The context for adding tooltip lines
      * @param adder   The consumer for tooltips
      */
-    @OnlyIn(Dist.CLIENT)
     public static void addToTooltip(ItemStack stack, Item.TooltipContext context, Consumer<Component> adder) {
         getAlbum(stack).ifPresent(track -> {
             boolean album = getTrackCount(context.registries(), stack) > 1;

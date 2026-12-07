@@ -38,5 +38,17 @@
   "sound_source.etched.radio": "Радиостанция",
   "sound_source.etched.requesting": "Запрос от %s...",
   "sound_source.etched.sound_cloud": "Предоставлено SoundCloud",
-  "subtitles.etched.ui.etching_table.take_result": "Стол для гравировки использован"
+  "subtitles.etched.ui.etching_table.take_result": "Стол для гравировки использован",
+  "itemGroup.etched.main": "Etched",
+  "screen.etched.edit_music_disc.title": "Редактирование пластинки",
+  "screen.etched.edit_music_disc.name": "Название пластинки",
+  "screen.etched.edit_music_disc.disc_color": "Цвет пластинки",
+  "screen.etched.edit_music_disc.label_color": "Цвет ярлыка",
+  "screen.etched.edit_music_disc.label_color_2": "Цвет ярлыка 2",
+  "item.etched.etched_music_disc.not_owner": "Только владелец пластинки может её редактировать",
+  "screen.etched.edit_music_disc.hint": "цвет меняется красителями",
+  "screen.etched.edit_music_disc.part_disc": "Диск",
+  "screen.etched.edit_music_disc.part_label_1": "Ярлык 1",
+  "screen.etched.edit_music_disc.part_label_2": "Ярлык 2",
+  "screen.etched.edit_music_disc.preview": "Предпросмотр"
 }

@@ -1,35 +1,71 @@
 package gg.moonflower.etched.core;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Simple JSON backed configuration. Field names are kept from the original config screen layout.
+ */
 public class EtchedConfig {
 
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public static class BooleanValue {
+        private boolean value;
+
+        public BooleanValue(boolean value) {
+            this.value = value;
+        }
+
+        public boolean get() {
+            return this.value;
+        }
+
+        public void set(boolean value) {
+            this.value = value;
+        }
+    }
+
     public static class Client {
+        public final BooleanValue forceStereo = new BooleanValue(false);
+        public final BooleanValue smoothParrotAnimation = new BooleanValue(true);
 
-        public final ModConfigSpec.BooleanValue forceStereo;
-        public final ModConfigSpec.BooleanValue smoothParrotAnimation;
-
-        public Client(ModConfigSpec.Builder builder) {
-            builder.push("Game Feel");
-            this.forceStereo = builder.comment("Always plays tracks in stereo even when in-world").define("Force Stereo", false);
-            this.smoothParrotAnimation = builder.comment("Makes the parrot dance animation smoother").define("Smooth Parrot Animation", true);
-            builder.pop();
+        public void load(Path path) {
+            JsonObject json = read(path);
+            if (json != null) {
+                if (json.has("forceStereo")) this.forceStereo.set(json.get("forceStereo").getAsBoolean());
+                if (json.has("smoothParrotAnimation")) this.smoothParrotAnimation.set(json.get("smoothParrotAnimation").getAsBoolean());
+            }
         }
     }
 
     public static class Server {
+        public final BooleanValue useBoomboxMenu = new BooleanValue(false);
+        public final BooleanValue useAlbumCoverMenu = new BooleanValue(false);
 
-        public final ModConfigSpec.BooleanValue useBoomboxMenu;
-        public final ModConfigSpec.BooleanValue useAlbumCoverMenu;
+        public void load(Path path) {
+            JsonObject json = read(path);
+            if (json != null) {
+                if (json.has("useBoomboxMenu")) this.useBoomboxMenu.set(json.get("useBoomboxMenu").getAsBoolean());
+                if (json.has("useAlbumCoverMenu")) this.useAlbumCoverMenu.set(json.get("useAlbumCoverMenu").getAsBoolean());
+            }
+        }
+    }
 
-        public Server(ModConfigSpec.Builder builder) {
-            builder.push("Boombox");
-            this.useBoomboxMenu = builder.comment("Disables right clicking music discs into boomboxes and allows the menu to be used by shift right-clicking").define("Use boombox menu", false);
-            builder.pop();
-
-            builder.push("Album Cover");
-            this.useAlbumCoverMenu = builder.comment("Disables right clicking music discs into album covers and allows the menu to be used by shift right-clicking").define("Use album cover menu", false);
-            builder.pop();
+    private static JsonObject read(Path path) {
+        try {
+            if (!Files.exists(path)) {
+                return null;
+            }
+            return GSON.fromJson(Files.readString(path), JsonObject.class);
+        } catch (IOException e) {
+            Etched.LOGGER.warn("Failed to read config {}", path, e);
+            return null;
         }
     }
 }

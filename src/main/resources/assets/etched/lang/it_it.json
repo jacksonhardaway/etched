@@ -37,5 +37,6 @@
   "sound_source.etched.sound_cloud": "Ottenuto da Soundcloud",
   "sound_source.etched.bandcamp": "Ottenuto da Bandcamp",
   "sound_source.etched.info": "%s - %s",
-  "subtitles.etched.ui.etching_table.take_result": "Tavolo da incisione utilizzato"
+  "subtitles.etched.ui.etching_table.take_result": "Tavolo da incisione utilizzato",
+  "itemGroup.etched.main": "Etched"
 }

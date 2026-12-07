@@ -1,7 +1,6 @@
 package gg.moonflower.etched.api.util;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -40,7 +39,7 @@ public class ProgressTrackingInputStream extends InputStream {
     }
 
     @Override
-    public int read(@NotNull byte[] b, int off, int len) throws IOException {
+    public int read(byte[] b, int off, int len) throws IOException {
         int read = this.parent.read(b, off, len);
         if (read != -1) {
             this.read += read;

@@ -4,7 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gg.moonflower.etched.core.Etched;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -31,7 +32,7 @@ public record MusicLabelComponent(String artist, String title, int primaryColor,
             Codec.INT.fieldOf("color").forGetter(MusicLabelComponent::primaryColor)
     ).apply(instance, MusicLabelComponent::new));
     public static final Codec<MusicLabelComponent> CODEC = Codec.withAlternative(SIMPLE_CODEC, COMPLEX_CODEC);
-    public static final StreamCodec<FriendlyByteBuf, MusicLabelComponent> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, MusicLabelComponent> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8,
             MusicLabelComponent::artist,
             ByteBufCodecs.STRING_UTF8,
@@ -92,7 +93,7 @@ public record MusicLabelComponent(String artist, String title, int primaryColor,
     }
 
     @Override
-    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
+    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag, DataComponentGetter components) {
         if (!this.artist.isEmpty() && !this.title.isEmpty()) {
             tooltipAdder.accept(Component.translatable("sound_source." + Etched.MOD_ID + ".info", this.artist, this.title).withStyle(ChatFormatting.GRAY));
         }

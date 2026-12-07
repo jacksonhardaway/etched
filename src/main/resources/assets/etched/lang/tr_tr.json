@@ -40,5 +40,6 @@
   "sound_source.etched.radio": "Radyo İstasyonu",
   "sound_source.etched.requesting": "%s talep ediliyor...",
   "sound_source.etched.sound_cloud": "SoundCloud tarafından sağlandı",
-  "subtitles.etched.ui.etching_table.take_result": "Kazıma Masası kullanıldı"
+  "subtitles.etched.ui.etching_table.take_result": "Kazıma Masası kullanıldı",
+  "itemGroup.etched.main": "Etched"
 }

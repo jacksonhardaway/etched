@@ -102,7 +102,7 @@ public class AbstractOnlineSoundInstance extends AbstractSoundInstance {
             }
         }
 
-        return SoundCache.getAudioStream(onlineSound.getURL(), onlineSound.getProgressListener(), onlineSound.getAudioFileType()).thenCompose(AudioSource::openStream).thenApplyAsync(stream -> {
+        return SoundCache.getAudioStream(onlineSound.getURL(), onlineSound.getProgressListener(), onlineSound.getAudioFileType()).thenComposeAsync(AudioSource::openStream, Util.nonCriticalIoPool()).thenApplyAsync(stream -> {
             onlineSound.getProgressListener().progressStartLoading();
             try {
                 InputStream is = new BufferedInputStream(stream);

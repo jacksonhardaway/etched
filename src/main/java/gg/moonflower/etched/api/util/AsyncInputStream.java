@@ -38,11 +38,15 @@ public class AsyncInputStream extends InputStream {
         this.waitFuture = CompletableFuture.completedFuture(null); // Nothing to wait for initially
         this.readFuture = CompletableFuture.runAsync(() -> {
             try (InputStream stream = source.open()) { // Create stream off-thread to prevent threaded stream issues
-                while (!this.closed) {
+                boolean eof = false;
+                while (!this.closed && !eof) {
                     byte[] buffer = new byte[bufferSize];
-                    int read, byteCount = 0;
+                    int read = 0, byteCount = 0;
                     while (!this.closed && byteCount < buffer.length && (read = stream.read(buffer, byteCount, buffer.length - byteCount)) != -1) { // Read from stream until closed
                         byteCount += read;
+                    }
+                    if (read == -1) {
+                        eof = true;
                     }
 
                     if (!this.closed && byteCount > 0) { // Only append buffers if data is read and not closed
@@ -55,7 +59,7 @@ public class AsyncInputStream extends InputStream {
                         }
                     }
 
-                    if (!initialWait.isDone() && (this.closed || this.readBytes.size() >= buffers)) { // Complete initial wait if enough is read or buffer is closed
+                    if (!initialWait.isDone() && (this.closed || eof || this.readBytes.size() >= buffers)) { // Complete initial wait if enough is read, EOF is reached, or buffer is closed
                         initialWait.complete(null);
                     }
                 }
@@ -64,6 +68,15 @@ public class AsyncInputStream extends InputStream {
                     initialWait.completeExceptionally(e);
                 }
                 throw new CompletionException(e);
+            } catch (Throwable t) {
+                if (!initialWait.isDone()) {
+                    initialWait.completeExceptionally(t);
+                }
+                throw t;
+            } finally {
+                if (!initialWait.isDone()) {
+                    initialWait.complete(null);
+                }
             }
         }, readExecutor);
 
